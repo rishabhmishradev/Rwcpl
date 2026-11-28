@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Building2, CheckCircle2, ClipboardList, Compass, Landmark, Layers, Mail, Route } from 'lucide-react'
+import { ArrowRight, Building2, CheckCircle2, ClipboardList, Compass, Landmark, Layers, Mail, MapPin, Phone, Route } from 'lucide-react'
 import PageHero from '../../components/common/PageHero'
 import CTASection from '../../components/common/CTASection'
 import ScrollReveal from '../../components/common/ScrollReveal'
@@ -52,6 +52,10 @@ export default function Quote() {
   const buildMailtoHref = (data) => {
     const subject = `New Quote Enquiry – RIGHT WAY COMMERCE: ${data.projectType}`
     const body = [
+      `Recipient: ${COMPANY.legalName} (${COMPANY.email})`,
+      `Registered Office: ${COMPANY.fullAddress}`,
+      `Contact Numbers: ${COMPANY.phones.map((p) => p.number).join(', ')}`,
+      '',
       `Name: ${data.name}`,
       `Organisation: ${data.organisation || 'Not provided'}`,
       `Phone: ${data.phone}`,
@@ -292,6 +296,62 @@ export default function Quote() {
                   </p>
                 </form>
               )}
+
+              {/* Direct Corporate Contact Details */}
+              <div className="mt-12 border border-steel/25 border-t-[3px] border-t-gold bg-white p-6 sm:p-8">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold mb-2">
+                  Direct Corporate Contact
+                </p>
+                <h3 className="font-display font-bold text-navy text-lg mb-5">
+                  {COMPANY.legalName}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-sm">
+                  <div className="flex items-start gap-2.5">
+                    <MapPin size={16} className="text-gold shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-navy mb-1">
+                        Registered Office
+                      </p>
+                      <p className="text-steel text-xs leading-relaxed">
+                        {COMPANY.fullAddress}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <Mail size={16} className="text-gold shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-navy mb-1">
+                        Official Email
+                      </p>
+                      <a
+                        href={`mailto:${COMPANY.email}`}
+                        className="text-navy text-xs font-medium hover:text-gold transition-colors break-all"
+                      >
+                        {COMPANY.email}
+                      </a>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <Phone size={16} className="text-gold shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-navy mb-1">
+                        Mobile Numbers
+                      </p>
+                      <div className="flex flex-col gap-1">
+                        {COMPANY.phones.map((item) => (
+                          <a
+                            key={item.number}
+                            href={item.href}
+                            className="text-navy text-xs font-medium hover:text-gold transition-colors"
+                          >
+                            {item.number}
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </ScrollReveal>
           </div>
         </div>

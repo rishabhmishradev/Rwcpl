@@ -56,7 +56,7 @@ function IntroductionSection() {
               <div className="absolute top-0 left-0 w-1.5 h-full bg-gold" />
               <div className="absolute bottom-0 left-0 right-0 bg-navy/90 px-6 py-4 border-t border-gold/60">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
-                  Right Way Commerce Private Limited · Ranchi, Jharkhand
+                  {COMPANY.legalName} · {COMPANY.fullAddress}
                 </p>
               </div>
             </div>

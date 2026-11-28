@@ -15,7 +15,7 @@ import { motion, useInView } from 'framer-motion'
 import { ROUTES } from '../../routes/routeConfig'
 import CTASection from '../../components/common/CTASection'
 import { IMAGES, EXPERTISE_ITEMS, WHY_PILLARS, TIMELINE_ITEMS } from '../../data/homeData'
-import { PROJECTS_DATA } from '../../data/company'
+import { COMPANY, PROJECTS_DATA } from '../../data/company'
 
 // ─── Animation Variants ────────────────────────────────────────────────────────
 const fadeUp = {
@@ -98,7 +98,7 @@ function HeroSection() {
       </div>
 
       {/* Content */}
-      <div className="container-site relative z-10 pb-20 lg:pb-28 pt-32">
+      <div className="container-site relative z-10 pb-20 lg:pb-28 pt-32 lg:pt-36">
         <div className="max-w-4xl">
           {/* Eyebrow */}
           <motion.div
@@ -144,7 +144,7 @@ function HeroSection() {
             transition={{ duration: 0.7, delay: 0.5 }}
             className="text-white/60 text-base lg:text-lg leading-relaxed max-w-xl mb-10"
           >
-            Delivering construction and infrastructure solutions with a commitment to quality, reliability, and engineering excellence — based in Ranchi, Jharkhand.
+            Delivering construction and infrastructure solutions with a commitment to quality, reliability, and engineering excellence — {COMPANY.fullAddress}.
           </motion.p>
 
           {/* CTAs */}
@@ -226,7 +226,7 @@ function IntroSection() {
             </h2>
             <div className="divider-gold mb-7" />
             <p className="section-body mb-5">
-              Right Way Commerce Private Limited is an established construction and infrastructure company incorporated in 2010, headquartered in Ranchi, Jharkhand. We are built on a foundation of engineering integrity, professional execution, and long-term commitment to quality.
+              Right Way Commerce Private Limited is an established construction and infrastructure company incorporated in 2010, located at {COMPANY.fullAddress}. We are built on a foundation of engineering integrity, professional execution, and long-term commitment to quality.
             </p>
             <p className="section-body mb-8">
               From bridge construction over rivers to concrete road works across Jharkhand's rural regions, our work directly contributes to community connectivity and infrastructure development.
@@ -237,7 +237,7 @@ function IntroSection() {
               {[
                 'Incorporated in 2010 — over a decade of operations',
                 'Government-tendered project experience',
-                'Based in Ranchi, Jharkhand',
+                COMPANY.fullAddress,
               ].map((point) => (
                 <li key={point} className="flex items-start gap-3 text-sm text-steel">
                   <CheckCircle2 size={16} className="text-gold shrink-0 mt-0.5" />
@@ -267,7 +267,7 @@ const GLANCE_STATS = [
   {
     value: 'Jharkhand',
     label: 'Primary Operations',
-    sub: 'Headquartered in Ranchi',
+    sub: 'Ground Floor, Swami Purnanand Colony, Kamre, Ratu, Ranchi, Jharkhand 835222, India',
   },
   {
     value: 'Govt.',
@@ -571,7 +571,7 @@ function WhySection() {
                     Right Way Commerce
                   </p>
                   <p className="text-white/70 text-xs leading-relaxed">
-                    Construction &amp; Infrastructure · Ranchi, Jharkhand
+                    Construction &amp; Infrastructure · {COMPANY.fullAddress}
                   </p>
                 </div>
               </div>

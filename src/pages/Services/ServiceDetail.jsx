@@ -1,10 +1,11 @@
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, CheckCircle2, PhoneCall } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Mail, MapPin, Phone, PhoneCall } from 'lucide-react'
 import PageHero from '../../components/common/PageHero'
 import CTASection from '../../components/common/CTASection'
 import ScrollReveal from '../../components/common/ScrollReveal'
 import { ROUTES } from '../../routes/routeConfig'
 import { SERVICES_LIST } from '../../data/servicesData'
+import { COMPANY } from '../../data/company'
 
 export default function ServiceDetail() {
   const { slug } = useParams()
@@ -205,9 +206,31 @@ export default function ServiceDetail() {
                   <h3 className="font-display font-bold text-white text-xl mb-3">
                     Discuss a Project
                   </h3>
-                  <p className="text-white/70 text-sm leading-relaxed mb-6">
+                  <p className="text-white/70 text-sm leading-relaxed mb-5">
                     Connect with Right Way Commerce Private Limited regarding {service.title.toLowerCase()} requirements.
                   </p>
+                  <ul className="space-y-2.5 text-xs text-white/75 mb-6 pb-5 border-b border-white/10">
+                    <li className="flex items-start gap-2">
+                      <MapPin size={13} className="text-gold shrink-0 mt-0.5" />
+                      <span className="leading-relaxed">{COMPANY.fullAddress}</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Mail size={13} className="text-gold shrink-0" />
+                      <a href={`mailto:${COMPANY.email}`} className="hover:text-gold transition-colors break-all">
+                        {COMPANY.email}
+                      </a>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Phone size={13} className="text-gold shrink-0 mt-0.5" />
+                      <div className="flex flex-col gap-1">
+                        {COMPANY.phones.map((item) => (
+                          <a key={item.number} href={item.href} className="hover:text-gold transition-colors">
+                            {item.number}
+                          </a>
+                        ))}
+                      </div>
+                    </li>
+                  </ul>
                   <div className="space-y-3">
                     <Link to={ROUTES.QUOTE} className="btn-primary w-full justify-center">
                       Get a Quote

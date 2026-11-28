@@ -22,7 +22,7 @@ export default function PageHero({
 }) {
   return (
     <section
-      className={`pt-28 pb-16 lg:pt-40 lg:pb-24 relative overflow-hidden ${
+      className={`pt-28 pb-16 lg:pt-44 lg:pb-24 relative overflow-hidden ${
         bgDark ? 'bg-navy' : 'bg-steel/10'
       }`}
     >

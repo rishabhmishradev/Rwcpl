@@ -136,7 +136,7 @@ export const TIMELINE_ITEMS = [
   {
     year: '2010',
     label: 'Company Incorporated',
-    desc: 'Right Way Commerce Private Limited was incorporated, establishing its base in Ranchi, Jharkhand.',
+    desc: 'Right Way Commerce Private Limited was incorporated, establishing its registered office at Ground Floor, Swami Purnanand Colony, Kamre, Ratu, Ranchi, Jharkhand 835222, India.',
   },
   {
     year: '2017–18',

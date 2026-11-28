@@ -55,7 +55,7 @@ export default function Footer() {
             </Link>
 
             <p className="text-white/60 text-sm leading-relaxed mb-6 max-w-xs">
-              A premier construction and infrastructure company based in Ranchi, Jharkhand, committed to building quality infrastructure across India.
+              A premier construction and infrastructure company located at {COMPANY.fullAddress}, committed to building quality infrastructure across India.
             </p>
 
             {/* Contact */}
@@ -64,22 +64,22 @@ export default function Footer() {
                 <MapPin size={15} className="text-gold mt-0.5 shrink-0" />
                 <span>{COMPANY.fullAddress}</span>
               </li>
-              {COMPANY.email && (
-                <li className="flex items-center gap-3 text-sm text-white/60">
-                  <Mail size={15} className="text-gold shrink-0" />
-                  <a href={`mailto:${COMPANY.email}`} className="hover:text-white transition-colors">
-                    {COMPANY.email}
-                  </a>
-                </li>
-              )}
-              {COMPANY.phone && (
-                <li className="flex items-center gap-3 text-sm text-white/60">
-                  <Phone size={15} className="text-gold shrink-0" />
-                  <a href={`tel:${COMPANY.phone}`} className="hover:text-white transition-colors">
-                    {COMPANY.phone}
-                  </a>
-                </li>
-              )}
+              <li className="flex items-center gap-3 text-sm text-white/60">
+                <Mail size={15} className="text-gold shrink-0" />
+                <a href={`mailto:${COMPANY.email}`} className="hover:text-white transition-colors break-all">
+                  {COMPANY.email}
+                </a>
+              </li>
+              <li className="flex items-start gap-3 text-sm text-white/60">
+                <Phone size={15} className="text-gold mt-0.5 shrink-0" />
+                <div className="flex flex-col gap-1">
+                  {COMPANY.phones.map((item) => (
+                    <a key={item.number} href={item.href} className="hover:text-white transition-colors">
+                      {item.number}
+                    </a>
+                  ))}
+                </div>
+              </li>
             </ul>
           </div>
 

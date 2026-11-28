@@ -40,7 +40,7 @@ export const JOURNEY_MILESTONES = [
     tag: 'Incorporation',
     title: 'Incorporation of Right Way Commerce Private Limited',
     summary:
-      'Right Way Commerce Private Limited was incorporated on 19 May 2010 as a Private Limited Company based in Ranchi, Jharkhand, India.',
+      `Right Way Commerce Private Limited was incorporated on 19 May 2010 as a Private Limited Company located at ${COMPANY.fullAddress}.`,
     details: [
       `Registered Office: ${COMPANY.fullAddress}`,
       'Company Type: Private Limited Company',

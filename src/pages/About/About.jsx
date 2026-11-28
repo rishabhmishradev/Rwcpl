@@ -63,7 +63,7 @@ function OverviewSection() {
 
             <div className="space-y-5 mb-10">
               <p className="section-body">
-                {COMPANY.legalName} is a {COMPANY.companyType} incorporated on {COMPANY.incorporationDate} and headquartered in {COMPANY.location}. Operating under the leadership of Director {COMPANY.director}, the company is engaged in construction and infrastructure development.
+                {COMPANY.legalName} is a {COMPANY.companyType} incorporated on {COMPANY.incorporationDate} and located at {COMPANY.fullAddress}. Operating under the leadership of Director {COMPANY.director}, the company is engaged in construction and infrastructure development.
               </p>
               <p className="section-body">
                 Our operational scope encompasses civil construction, road construction, R.C.C. bridge construction, plain cement concrete (P.C.C.) works, construction management, and architectural planning. Across public and civil works in Jharkhand, we focus on structured planning, technical adherence, and accountable execution.

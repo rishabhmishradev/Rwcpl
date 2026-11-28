@@ -41,6 +41,10 @@ export default function Contact() {
   const buildMailtoHref = (data) => {
     const subject = `New Contact Enquiry – RIGHT WAY COMMERCE: ${data.subject}`
     const body = [
+      `Recipient: ${COMPANY.legalName} (${COMPANY.email})`,
+      `Registered Office: ${COMPANY.fullAddress}`,
+      `Contact Numbers: ${COMPANY.phones.map((p) => p.number).join(', ')}`,
+      '',
       `Name: ${data.name}`,
       `Email: ${data.email}`,
       `Phone: ${data.phone || 'Not provided'}`,
@@ -99,46 +103,45 @@ export default function Contact() {
                   <div>
                     <p className="font-semibold text-navy text-sm mb-1">Registered Office Address</p>
                     <p className="text-steel text-sm leading-relaxed">
-                      {COMPANY.address.line1}
-                      <br />
-                      {COMPANY.location}
+                      {COMPANY.fullAddress}
                     </p>
                   </div>
                 </li>
 
-                {COMPANY.email && (
-                  <li className="flex items-start gap-4">
-                    <div className="w-11 h-11 bg-navy flex items-center justify-center shrink-0">
-                      <Mail size={18} className="text-gold" />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-navy text-sm mb-1">Email Address</p>
-                      <a
-                        href={`mailto:${COMPANY.email}`}
-                        className="text-navy text-sm font-medium hover:text-gold transition-colors"
-                      >
-                        {COMPANY.email}
-                      </a>
-                    </div>
-                  </li>
-                )}
+                <li className="flex items-start gap-4">
+                  <div className="w-11 h-11 bg-navy flex items-center justify-center shrink-0">
+                    <Mail size={18} className="text-gold" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-navy text-sm mb-1">Email Address</p>
+                    <a
+                      href={`mailto:${COMPANY.email}`}
+                      className="text-navy text-sm font-medium hover:text-gold transition-colors break-all"
+                    >
+                      {COMPANY.email}
+                    </a>
+                  </div>
+                </li>
 
-                {COMPANY.phone && (
-                  <li className="flex items-start gap-4">
-                    <div className="w-11 h-11 bg-navy flex items-center justify-center shrink-0">
-                      <Phone size={18} className="text-gold" />
+                <li className="flex items-start gap-4">
+                  <div className="w-11 h-11 bg-navy flex items-center justify-center shrink-0">
+                    <Phone size={18} className="text-gold" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-navy text-sm mb-1">Phone Numbers</p>
+                    <div className="flex flex-col gap-1.5">
+                      {COMPANY.phones.map((item) => (
+                        <a
+                          key={item.number}
+                          href={item.href}
+                          className="text-navy text-sm font-medium hover:text-gold transition-colors"
+                        >
+                          {item.number}
+                        </a>
+                      ))}
                     </div>
-                    <div>
-                      <p className="font-semibold text-navy text-sm mb-1">Phone</p>
-                      <a
-                        href={`tel:${COMPANY.phone}`}
-                        className="text-navy text-sm font-medium hover:text-gold transition-colors"
-                      >
-                        {COMPANY.phone}
-                      </a>
-                    </div>
-                  </li>
-                )}
+                  </div>
+                </li>
               </ul>
 
               <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-3">

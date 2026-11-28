@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Menu, X, ChevronDown, ArrowRight } from 'lucide-react'
+import { Menu, X, ChevronDown, ArrowRight, Mail, MapPin, Phone } from 'lucide-react'
 import { NAV_LINKS, ROUTES } from '../../routes/routeConfig'
+import { COMPANY } from '../../data/company'
 import logoImg from '../../assets/logo/logo.webp'
 
 export default function Navbar() {
@@ -53,6 +54,37 @@ export default function Navbar() {
             : 'bg-navy/95 backdrop-blur-sm'
         }`}
       >
+        {/* Top Corporate Contact Utility Bar (Desktop) */}
+        <div className="hidden lg:block bg-black/25 border-b border-white/10">
+          <div className="container-site py-1.5 flex items-center justify-between gap-4 text-[11px] text-white/75">
+            <div className="flex items-center gap-2 min-w-0">
+              <MapPin size={12} className="text-gold shrink-0" />
+              <span className="truncate">{COMPANY.fullAddress}</span>
+            </div>
+            <div className="flex items-center gap-4 shrink-0">
+              <a
+                href={`mailto:${COMPANY.email}`}
+                className="inline-flex items-center gap-1.5 hover:text-gold transition-colors"
+              >
+                <Mail size={12} className="text-gold shrink-0" />
+                <span>{COMPANY.email}</span>
+              </a>
+              <span className="text-white/25">|</span>
+              <div className="inline-flex items-center gap-2">
+                <Phone size={12} className="text-gold shrink-0" />
+                {COMPANY.phones.map((item, idx) => (
+                  <span key={item.number} className="inline-flex items-center gap-2">
+                    <a href={item.href} className="hover:text-gold transition-colors">
+                      {item.number}
+                    </a>
+                    {idx < COMPANY.phones.length - 1 && <span className="text-white/30">·</span>}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className="container-site">
           <nav className="flex items-center justify-between h-16 lg:h-20" ref={dropdownRef}>
 
@@ -253,6 +285,33 @@ export default function Navbar() {
                 Get a Quote
                 <ArrowRight size={14} />
               </Link>
+            </div>
+
+            {/* Mobile Official Contact Details */}
+            <div className="px-6 pt-6 mt-6 border-t border-white/10 space-y-3 text-xs text-white/75">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">
+                Official Contact Details
+              </p>
+              <div className="flex items-start gap-2.5">
+                <MapPin size={13} className="text-gold shrink-0 mt-0.5" />
+                <span className="leading-relaxed">{COMPANY.fullAddress}</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Mail size={13} className="text-gold shrink-0" />
+                <a href={`mailto:${COMPANY.email}`} className="hover:text-gold transition-colors break-all">
+                  {COMPANY.email}
+                </a>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Phone size={13} className="text-gold shrink-0 mt-0.5" />
+                <div className="flex flex-col gap-1.5">
+                  {COMPANY.phones.map((item) => (
+                    <a key={item.number} href={item.href} className="hover:text-gold transition-colors">
+                      {item.number}
+                    </a>
+                  ))}
+                </div>
+              </div>
             </div>
           </nav>
         </div>

@@ -21,17 +21,22 @@ export const COMPANY = {
   director: 'Santosh Prasad',
   directorImage: directorPhoto,
   tagline: 'Building Infrastructure. Creating Possibilities.',
-  location: 'Ranchi, Jharkhand, India',
-  fullAddress: 'Ground Floor, Swami Purnanand Colony, Kamre, Ratu, Ranchi, Jharkhand, India',
+  location: 'Ground Floor, Swami Purnanand Colony, Kamre, Ratu, Ranchi, Jharkhand 835222, India',
+  fullAddress: 'Ground Floor, Swami Purnanand Colony, Kamre, Ratu, Ranchi, Jharkhand 835222, India',
   industry: 'Construction & Infrastructure',
   email: 'rightwaycommerce@gmail.com',
-  phone: '', // Update with verified contact
+  phone: '+91 7543835070',
+  phones: [
+    { number: '+91 7543835070', href: 'tel:+917543835070' },
+    { number: '+91 7488122233', href: 'tel:+917488122233' },
+    { number: '+91 7677510865', href: 'tel:+917677510865' },
+  ],
   address: {
     line1: 'Ground Floor, Swami Purnanand Colony, Kamre, Ratu',
     city: 'Ranchi',
     state: 'Jharkhand',
+    pin: '835222',
     country: 'India',
-    pin: '', // Update with verified PIN
   },
   social: {
     linkedin: '',
