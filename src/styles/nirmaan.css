@@ -1,0 +1,122 @@
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+/* Scoped design tokens & UI primitives exclusively for NIRMAAN GURUKUL */
+.nirmaan-theme {
+  --ng-navy: #0c1d33;
+  --ng-navy-deep: #071322;
+  --ng-paper: #faf8f3;
+  --ng-sand: #f0ece2;
+  --ng-card: #ffffff;
+  --ng-gold: #c49b50;
+  --ng-gold-soft: #e8dcc4;
+  --ng-ink: #172331;
+  --ng-muted: #5a6776;
+  --ng-border: #dcd5c7;
+
+  background-color: var(--ng-paper);
+  color: var(--ng-ink);
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+}
+
+.nirmaan-theme h1,
+.nirmaan-theme h2,
+.nirmaan-theme .ng-serif {
+  font-family: 'Lora', Georgia, serif;
+}
+
+.ng-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--ng-gold);
+  color: var(--ng-navy-deep);
+  border: 1px solid var(--ng-gold);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.85rem 1.75rem;
+  border-radius: 2px;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.ng-btn-primary:hover {
+  background-color: var(--ng-navy);
+  color: #ffffff;
+  border-color: var(--ng-navy);
+}
+
+.ng-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: transparent;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.85rem 1.75rem;
+  border-radius: 2px;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.ng-btn-secondary:hover {
+  background-color: #ffffff;
+  color: var(--ng-navy);
+  border-color: #ffffff;
+}
+
+.ng-btn-outline-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: transparent;
+  color: var(--ng-navy);
+  border: 1px solid var(--ng-navy);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.85rem 1.75rem;
+  border-radius: 2px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.ng-btn-outline-dark:hover {
+  background-color: var(--ng-navy);
+  color: #ffffff;
+}
+
+.ng-card {
+  background-color: var(--ng-card);
+  border: 1px solid var(--ng-border);
+  border-radius: 4px;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+}
+
+.ng-card:hover {
+  border-color: var(--ng-gold);
+  box-shadow: 0 12px 28px -10px rgba(12, 29, 51, 0.12);
+}
+
+.ng-input {
+  width: 100%;
+  background-color: #ffffff;
+  border: 1px solid var(--ng-border);
+  color: var(--ng-ink);
+  font-size: 0.875rem;
+  padding: 0.75rem 1rem;
+  border-radius: 2px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ng-input:focus {
+  outline: none;
+  border-color: var(--ng-navy);
+  box-shadow: 0 0 0 2px rgba(196, 155, 80, 0.22);
+}

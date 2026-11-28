@@ -111,14 +111,14 @@ export default function Navbar() {
             </Link>
 
             {/* Desktop Nav */}
-            <ul className="hidden lg:flex items-center gap-1">
+            <ul className="hidden lg:flex items-center gap-0.5 xl:gap-1">
               {NAV_LINKS.map((item) => (
                 <li key={item.label} className="relative">
                   {item.dropdown ? (
                     <>
                       <button
                         onClick={() => setDropdownOpen(dropdownOpen === item.label ? null : item.label)}
-                        className={`flex items-center gap-1 px-3 py-2 text-sm font-medium transition-colors duration-150 rounded-sm ${
+                        className={`flex items-center gap-1 px-2 xl:px-3 py-2 text-xs xl:text-sm font-medium whitespace-nowrap transition-colors duration-150 rounded-sm ${
                           dropdownOpen === item.label
                             ? 'text-gold'
                             : 'text-white/80 hover:text-white'
@@ -155,7 +155,7 @@ export default function Navbar() {
                     <NavLink
                       to={item.path}
                       className={({ isActive }) =>
-                        `px-3 py-2 text-sm font-medium transition-colors duration-150 rounded-sm block ${
+                        `px-2 xl:px-3 py-2 text-xs xl:text-sm font-medium whitespace-nowrap transition-colors duration-150 rounded-sm block ${
                           isActive ? 'text-gold' : 'text-white/80 hover:text-white'
                         }`
                       }
@@ -168,10 +168,10 @@ export default function Navbar() {
             </ul>
 
             {/* CTA + Hamburger */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 shrink-0">
               <Link
                 to={ROUTES.QUOTE}
-                className="hidden lg:inline-flex items-center gap-2 bg-gold text-navy border border-gold text-xs font-semibold uppercase tracking-widest px-5 py-2.5 hover:bg-navy hover:text-white transition-colors duration-200"
+                className="hidden lg:inline-flex items-center gap-2 whitespace-nowrap bg-gold text-navy border border-gold text-xs font-semibold uppercase tracking-widest px-4 xl:px-5 py-2.5 hover:bg-navy hover:text-white transition-colors duration-200"
               >
                 Get a Quote
                 <ArrowRight size={13} />

@@ -1,0 +1,718 @@
+import { useState } from 'react'
+import {
+  ArrowRight,
+  BookOpen,
+  Building2,
+  CheckCircle2,
+  ChevronDown,
+  ClipboardList,
+  FileText,
+  HardHat,
+  Landmark,
+  Mail,
+  ShieldCheck,
+} from 'lucide-react'
+import { motion } from 'framer-motion'
+import ScrollReveal, { revealVariants } from '../../components/common/ScrollReveal'
+import { COMPANY } from '../../data/company'
+import {
+  GURUKUL_CHALLENGES_SECTION,
+  GURUKUL_FAQS,
+  GURUKUL_HERO,
+  GURUKUL_IMAGES,
+  GURUKUL_INTRO_SECTION,
+  GURUKUL_INTRO_SESSION,
+  GURUKUL_LEARNING_SECTION,
+} from '../../data/gurukulData'
+
+const LEARNING_ICONS = {
+  Building2,
+  FileText,
+  Landmark,
+  HardHat,
+  ClipboardList,
+  ShieldCheck,
+}
+
+const INITIAL_BOOKING = {
+  fullName: '',
+  mobile: '',
+  email: '',
+  cityDistrict: '',
+  learningGoal: '',
+  preferredTiming: '',
+}
+
+function validateBookingForm(values) {
+  const errors = {}
+  if (!values.fullName.trim() || values.fullName.trim().length < 2) {
+    errors.fullName = 'Please enter your full name.'
+  }
+  const digits = values.mobile.replace(/\D/g, '')
+  if (digits.length < 10 || digits.length > 13) {
+    errors.mobile = 'Please enter a valid 10-digit mobile number.'
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+    errors.email = 'Please enter a valid email address.'
+  }
+  if (!values.cityDistrict.trim() || values.cityDistrict.trim().length < 2) {
+    errors.cityDistrict = 'Please enter your city or district.'
+  }
+  return errors
+}
+
+function scrollToSection(sectionId) {
+  const el = document.getElementById(sectionId)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
+export default function NirmaanGurukul() {
+  const [formData, setFormData] = useState(INITIAL_BOOKING)
+  const [errors, setErrors] = useState({})
+  const [submittedEnquiry, setSubmittedEnquiry] = useState(null)
+  const [openFaqIndex, setOpenFaqIndex] = useState(0)
+
+  const handleChange = (e) => {
+    const { name, value } = e.target
+    setFormData((prev) => ({ ...prev, [name]: value }))
+    if (errors[name]) {
+      setErrors((prev) => {
+        const next = { ...prev }
+        delete next[name]
+        return next
+      })
+    }
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    const validationErrors = validateBookingForm(formData)
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors)
+      return
+    }
+    setErrors({})
+    setSubmittedEnquiry({ ...formData })
+  }
+
+  const handleReset = () => {
+    setFormData(INITIAL_BOOKING)
+    setErrors({})
+    setSubmittedEnquiry(null)
+  }
+
+  const buildMailtoHref = (data) => {
+    const subject = `NIRMAAN GURUKUL — ₹99 Introductory Session Enquiry (${data.fullName})`
+    const body = [
+      'Form: NIRMAAN GURUKUL — Book Your Session',
+      '',
+      `Full Name: ${data.fullName}`,
+      `Mobile Number: ${data.mobile}`,
+      `Email Address: ${data.email}`,
+      `City / District: ${data.cityDistrict}`,
+      `What would you like to learn?: ${data.learningGoal || 'Not specified'}`,
+      `Preferred Session Timing: ${data.preferredTiming || 'Not specified'}`,
+      '',
+      'Session Fee Referenced: ₹99 / Introductory Session (Complete courses and additional learning programmes are charged separately.)',
+    ].join('\n')
+    return `mailto:${COMPANY.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  }
+
+  return (
+    <>
+      {/* ─── SECTION 1 — HERO ────────────────────────────────────────────────── */}
+      <section
+        id="nirmaan-home"
+        className="relative overflow-hidden bg-[#0C1D33] text-white py-20 sm:py-24 lg:py-32 scroll-mt-20"
+      >
+        <div className="absolute inset-0">
+          <img
+            src={GURUKUL_IMAGES.hero.src}
+            alt={GURUKUL_IMAGES.hero.alt}
+            className="w-full h-full object-cover object-center opacity-35"
+            loading="eager"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#071322] via-[#0C1D33]/90 to-[#0C1D33]/75" />
+        </div>
+
+        {/* Subtle architectural blueprint framing */}
+        <div
+          className="hidden lg:block absolute top-12 right-12 w-40 h-40 border-t-2 border-r-2 border-[#C49B50]/35 pointer-events-none"
+          aria-hidden="true"
+        />
+
+        <div className="container-site relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="max-w-3xl"
+          >
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 border border-[#C49B50]/50 bg-[#C49B50]/10 mb-5 rounded-sm">
+              <BookOpen size={13} className="text-[#C49B50]" />
+              <span className="text-[#C49B50] text-[11px] font-semibold uppercase tracking-[0.22em]">
+                {GURUKUL_HERO.eyebrow}
+              </span>
+            </div>
+
+            <p className="text-white/80 text-xs sm:text-sm uppercase tracking-[0.18em] font-medium mb-4">
+              {GURUKUL_HERO.tagline}
+            </p>
+
+            <h1
+              className="ng-serif font-bold text-white leading-tight mb-6"
+              style={{ fontSize: 'clamp(2.2rem, 4.4vw, 3.6rem)' }}
+            >
+              {GURUKUL_HERO.headline}
+            </h1>
+
+            <div className="w-14 h-[3px] bg-[#C49B50] mb-6" />
+
+            <p className="text-white/75 text-base lg:text-lg leading-relaxed max-w-2xl mb-10">
+              {GURUKUL_HERO.description}
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+              <button
+                type="button"
+                onClick={() => scrollToSection('nirmaan-book')}
+                className="ng-btn-primary group"
+              >
+                {GURUKUL_HERO.primaryCta}
+                <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('nirmaan-learning')}
+                className="ng-btn-secondary"
+              >
+                {GURUKUL_HERO.secondaryCta}
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ─── SECTION 2 — INTRODUCTION ────────────────────────────────────────── */}
+      <section
+        id="nirmaan-about"
+        className="py-16 lg:py-24 bg-[#FAF8F3] border-b border-[#DCD5C7] scroll-mt-20 overflow-hidden"
+      >
+        <div className="container-site">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+            <ScrollReveal variant={revealVariants.slideLeft} className="lg:col-span-7">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C49B50] mb-3">
+                {GURUKUL_INTRO_SECTION.eyebrow}
+              </p>
+              <h2 className="ng-serif text-3xl sm:text-4xl font-bold text-[#0C1D33] mb-5 leading-tight">
+                {GURUKUL_INTRO_SECTION.heading}
+              </h2>
+              <div className="w-12 h-[3px] bg-[#C49B50] mb-7" />
+
+              <ul className="space-y-3.5 mb-7">
+                {GURUKUL_INTRO_SECTION.questions.map((question) => (
+                  <li
+                    key={question}
+                    className="flex items-start gap-3 text-sm sm:text-base text-[#172331] font-medium leading-relaxed"
+                  >
+                    <CheckCircle2 size={17} className="text-[#C49B50] shrink-0 mt-1" />
+                    <span>{question}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="space-y-4">
+                {GURUKUL_INTRO_SECTION.paragraphs.map((text) => (
+                  <p key={text} className="text-[#5A6776] text-base leading-relaxed">
+                    {text}
+                  </p>
+                ))}
+              </div>
+            </ScrollReveal>
+
+            <ScrollReveal variant={revealVariants.slideRight} delay={0.1} className="lg:col-span-5">
+              <div className="ng-card overflow-hidden">
+                <div className="aspect-[4/3] bg-[#0C1D33] relative">
+                  <img
+                    src={GURUKUL_IMAGES.homeFeature.src}
+                    alt={GURUKUL_IMAGES.homeFeature.alt}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="p-6 border-t-2 border-[#C49B50] bg-white">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C49B50] mb-1">
+                    NIRMAAN GURUKUL
+                  </p>
+                  <p className="text-sm font-semibold text-[#0C1D33]">
+                    {GURUKUL_HERO.tagline}
+                  </p>
+                </div>
+              </div>
+            </ScrollReveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── SECTION 3 — CHALLENGES IN GOVERNMENT CONTRACTING ────────────────── */}
+      <section
+        id="nirmaan-challenges"
+        className="py-16 lg:py-24 bg-[#F0ECE2] border-b border-[#DCD5C7] scroll-mt-20 overflow-hidden"
+      >
+        <div className="container-site">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+            <ScrollReveal variant={revealVariants.slideLeft} className="lg:col-span-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C49B50] mb-3">
+                {GURUKUL_CHALLENGES_SECTION.eyebrow}
+              </p>
+              <h2 className="ng-serif text-3xl sm:text-4xl font-bold text-[#0C1D33] mb-5 leading-tight">
+                {GURUKUL_CHALLENGES_SECTION.heading}
+              </h2>
+              <div className="w-12 h-[3px] bg-[#C49B50] mb-6" />
+              <p className="text-[#5A6776] text-base leading-relaxed mb-8">
+                {GURUKUL_CHALLENGES_SECTION.description}
+              </p>
+
+              <div className="ng-card overflow-hidden">
+                <div className="aspect-[4/3] bg-[#0C1D33]">
+                  <img
+                    src={GURUKUL_IMAGES.challenges.src}
+                    alt={GURUKUL_IMAGES.challenges.alt}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="px-5 py-3.5 bg-[#0C1D33] border-t-2 border-[#C49B50]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C49B50]">
+                    Field Operations &amp; Contracting Reality
+                  </p>
+                </div>
+              </div>
+            </ScrollReveal>
+
+            <div className="lg:col-span-7 grid grid-cols-1 gap-4">
+              {GURUKUL_CHALLENGES_SECTION.items.map((item, idx) => (
+                <ScrollReveal key={item.number} delay={idx * 0.05}>
+                  <div className="ng-card p-6 flex items-start gap-5">
+                    <span className="ng-serif font-bold text-xl text-[#C49B50] shrink-0 w-8">
+                      {item.number}
+                    </span>
+                    <div>
+                      <h3 className="font-bold text-[#0C1D33] text-base sm:text-lg mb-1.5">
+                        {item.title}
+                      </h3>
+                      <p className="text-[#5A6776] text-sm leading-relaxed">{item.description}</p>
+                    </div>
+                  </div>
+                </ScrollReveal>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── SECTION 4 — WHAT YOU WILL LEARN ─────────────────────────────────── */}
+      <section
+        id="nirmaan-learning"
+        className="py-16 lg:py-24 bg-[#FAF8F3] scroll-mt-20 overflow-hidden"
+      >
+        <div className="container-site">
+          <ScrollReveal className="max-w-2xl mb-14">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C49B50] mb-3">
+              {GURUKUL_LEARNING_SECTION.eyebrow}
+            </p>
+            <h2 className="ng-serif text-3xl sm:text-4xl font-bold text-[#0C1D33] mb-4">
+              {GURUKUL_LEARNING_SECTION.heading}
+            </h2>
+            <div className="w-12 h-[3px] bg-[#C49B50] mb-5" />
+            <p className="text-[#5A6776] text-base leading-relaxed">
+              {GURUKUL_LEARNING_SECTION.description}
+            </p>
+          </ScrollReveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {GURUKUL_LEARNING_SECTION.cards.map((card, idx) => {
+              const Icon = LEARNING_ICONS[card.icon] || Building2
+              return (
+                <ScrollReveal key={card.number} delay={(idx % 3) * 0.08}>
+                  <div className="ng-card border-t-[3px] border-t-[#C49B50] p-7 lg:p-8 h-full flex flex-col justify-between group">
+                    <div>
+                      <div className="flex items-center justify-between mb-6">
+                        <div className="w-11 h-11 bg-[#0C1D33] rounded-sm flex items-center justify-center group-hover:bg-[#C49B50] transition-colors duration-200">
+                          <Icon
+                            size={18}
+                            className="text-[#C49B50] group-hover:text-[#071322] transition-colors duration-200"
+                          />
+                        </div>
+                        <span className="ng-serif font-bold text-xs tracking-widest text-[#C49B50]">
+                          {card.number}
+                        </span>
+                      </div>
+                      <h3 className="ng-serif font-bold text-[#0C1D33] text-lg mb-3 leading-snug">
+                        {card.title}
+                      </h3>
+                      <p className="text-[#5A6776] text-sm leading-relaxed">{card.description}</p>
+                    </div>
+                  </div>
+                </ScrollReveal>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── SECTION 5 — INTRODUCTORY ₹99 SESSION ────────────────────────────── */}
+      <section
+        id="nirmaan-session"
+        className="py-16 lg:py-24 bg-[#0C1D33] text-white relative overflow-hidden"
+      >
+        <div
+          className="absolute inset-0 opacity-[0.04] pointer-events-none"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.45) 1px, transparent 0)',
+            backgroundSize: '26px 26px',
+          }}
+        />
+
+        <div className="container-site relative z-10">
+          <ScrollReveal>
+            <div className="border border-[#C49B50]/45 bg-[#071322]/75 p-8 sm:p-10 lg:p-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center rounded-sm">
+              <div className="lg:col-span-7">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#C49B50] mb-3">
+                  {GURUKUL_INTRO_SESSION.eyebrow}
+                </p>
+                <h2
+                  className="ng-serif font-bold text-white leading-tight mb-4"
+                  style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.75rem)' }}
+                >
+                  {GURUKUL_INTRO_SESSION.heading}
+                </h2>
+                <div className="w-12 h-[3px] bg-[#C49B50] mb-5" />
+                <p className="text-white/75 text-base lg:text-lg leading-relaxed max-w-2xl">
+                  {GURUKUL_INTRO_SESSION.description}
+                </p>
+              </div>
+
+              <div className="lg:col-span-5 lg:border-l lg:border-white/15 lg:pl-10">
+                <div className="mb-4">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/60 block mb-1">
+                    Session Fee
+                  </span>
+                  <div className="ng-serif font-bold text-[#C49B50] text-3xl sm:text-4xl">
+                    {GURUKUL_INTRO_SESSION.price}
+                  </div>
+                </div>
+
+                {/* Secondary readable disclosure directly near price */}
+                <div className="border-l-2 border-[#C49B50] pl-3.5 py-1 mb-6 space-y-1.5">
+                  <p className="text-xs sm:text-sm text-white/90 italic leading-relaxed">
+                    {GURUKUL_INTRO_SESSION.disclosure}
+                  </p>
+                  <p className="text-xs text-white/65 leading-relaxed">
+                    {GURUKUL_INTRO_SESSION.clarification}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('nirmaan-book')}
+                  className="ng-btn-primary w-full sm:w-auto group"
+                >
+                  {GURUKUL_INTRO_SESSION.ctaLabel}
+                  <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                </button>
+              </div>
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* ─── SECTION 6 — BOOKING ENQUIRY FORM ────────────────────────────────── */}
+      <section
+        id="nirmaan-book"
+        className="py-16 lg:py-24 bg-[#FAF8F3] border-b border-[#DCD5C7] scroll-mt-20 overflow-hidden"
+      >
+        <div className="container-site">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+            <ScrollReveal variant={revealVariants.slideLeft} className="lg:col-span-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C49B50] mb-3">
+                Session Enquiry
+              </p>
+              <h2 className="ng-serif text-3xl sm:text-4xl font-bold text-[#0C1D33] mb-5">
+                Book Your Session
+              </h2>
+              <div className="w-12 h-[3px] bg-[#C49B50] mb-6" />
+              <p className="text-[#5A6776] text-base leading-relaxed mb-6">
+                Submit your enquiry for the ₹99 introductory learning session of NIRMAAN GURUKUL. Our programme team will respond with available introductory session details.
+              </p>
+
+              <div className="bg-[#F0ECE2] border-l-[3px] border-[#C49B50] p-5 space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#0C1D33]">
+                  {GURUKUL_INTRO_SESSION.price}
+                </p>
+                <p className="text-xs text-[#5A6776] leading-relaxed">
+                  {GURUKUL_INTRO_SESSION.clarification}{' '}
+                  <span className="italic">{GURUKUL_INTRO_SESSION.disclosure}</span>
+                </p>
+              </div>
+            </ScrollReveal>
+
+            <ScrollReveal variant={revealVariants.slideRight} delay={0.1} className="lg:col-span-7">
+              {submittedEnquiry ? (
+                <div className="ng-card border-t-[3px] border-t-[#C49B50] p-8 sm:p-10">
+                  <div className="w-12 h-12 bg-[#0C1D33] flex items-center justify-center rounded-sm mb-5">
+                    <CheckCircle2 size={24} className="text-[#C49B50]" />
+                  </div>
+                  <h3 className="ng-serif font-bold text-[#0C1D33] text-2xl mb-3">
+                    Booking Enquiry Prepared
+                  </h3>
+                  <p className="text-[#5A6776] text-sm leading-relaxed mb-6">
+                    Online payment checkout is not active on this page, so your submission is treated strictly as a session booking enquiry. Click &ldquo;Send Enquiry via Email&rdquo; below to dispatch your details for the NIRMAAN GURUKUL ₹99 introductory session.
+                  </p>
+
+                  <div className="border-t border-b border-[#DCD5C7] py-4 my-5 space-y-2 text-xs">
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#5A6776]">Full Name</span>
+                      <span className="font-semibold text-[#0C1D33] text-right">{submittedEnquiry.fullName}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#5A6776]">Mobile Number</span>
+                      <span className="font-semibold text-[#0C1D33] text-right">{submittedEnquiry.mobile}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#5A6776]">Email Address</span>
+                      <span className="font-semibold text-[#0C1D33] text-right">{submittedEnquiry.email}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#5A6776]">City / District</span>
+                      <span className="font-semibold text-[#0C1D33] text-right">{submittedEnquiry.cityDistrict}</span>
+                    </div>
+                    {submittedEnquiry.preferredTiming && (
+                      <div className="flex justify-between gap-4">
+                        <span className="text-[#5A6776]">Preferred Timing</span>
+                        <span className="font-semibold text-[#0C1D33] text-right">{submittedEnquiry.preferredTiming}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <a
+                      href={buildMailtoHref(submittedEnquiry)}
+                      className="ng-btn-primary"
+                    >
+                      <Mail size={14} />
+                      Send Enquiry via Email
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      className="ng-btn-outline-dark"
+                    >
+                      Submit Another Enquiry
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleSubmit}
+                  noValidate
+                  className="ng-card border-t-[3px] border-t-[#C49B50] p-7 sm:p-10 space-y-6"
+                >
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C49B50] mb-1.5">
+                      Session Registration Enquiry
+                    </p>
+                    <h3 className="ng-serif font-bold text-[#0C1D33] text-xl sm:text-2xl">
+                      Book Your ₹99 Introductory Session
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label htmlFor="ng-name" className="block text-xs font-semibold text-[#0C1D33] uppercase tracking-wider mb-2">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        id="ng-name"
+                        name="fullName"
+                        value={formData.fullName}
+                        onChange={handleChange}
+                        required
+                        maxLength={120}
+                        placeholder="Enter your full name"
+                        className="ng-input"
+                      />
+                      {errors.fullName && (
+                        <p className="text-xs text-red-700 mt-1.5">{errors.fullName}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label htmlFor="ng-mobile" className="block text-xs font-semibold text-[#0C1D33] uppercase tracking-wider mb-2">
+                        Mobile Number *
+                      </label>
+                      <input
+                        type="tel"
+                        id="ng-mobile"
+                        name="mobile"
+                        value={formData.mobile}
+                        onChange={handleChange}
+                        required
+                        maxLength={20}
+                        placeholder="Your 10-digit mobile number"
+                        className="ng-input"
+                      />
+                      {errors.mobile && (
+                        <p className="text-xs text-red-700 mt-1.5">{errors.mobile}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label htmlFor="ng-email" className="block text-xs font-semibold text-[#0C1D33] uppercase tracking-wider mb-2">
+                        Email Address *
+                      </label>
+                      <input
+                        type="email"
+                        id="ng-email"
+                        name="email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        required
+                        maxLength={160}
+                        placeholder="your@email.com"
+                        className="ng-input"
+                      />
+                      {errors.email && (
+                        <p className="text-xs text-red-700 mt-1.5">{errors.email}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label htmlFor="ng-city" className="block text-xs font-semibold text-[#0C1D33] uppercase tracking-wider mb-2">
+                        City / District *
+                      </label>
+                      <input
+                        type="text"
+                        id="ng-city"
+                        name="cityDistrict"
+                        value={formData.cityDistrict}
+                        onChange={handleChange}
+                        required
+                        maxLength={120}
+                        placeholder="e.g., Ranchi, Hazaribagh"
+                        className="ng-input"
+                      />
+                      {errors.cityDistrict && (
+                        <p className="text-xs text-red-700 mt-1.5">{errors.cityDistrict}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="ng-learn" className="block text-xs font-semibold text-[#0C1D33] uppercase tracking-wider mb-2">
+                      What would you like to learn? <span className="text-[#5A6776] font-normal lowercase">(Optional)</span>
+                    </label>
+                    <textarea
+                      id="ng-learn"
+                      name="learningGoal"
+                      value={formData.learningGoal}
+                      onChange={handleChange}
+                      maxLength={2000}
+                      rows={4}
+                      placeholder="Share your interest areas such as tender procedures, road or bridge contracting, or practical challenges..."
+                      className="ng-input resize-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="ng-timing" className="block text-xs font-semibold text-[#0C1D33] uppercase tracking-wider mb-2">
+                      Preferred Session Timing <span className="text-[#5A6776] font-normal lowercase">(Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="ng-timing"
+                      name="preferredTiming"
+                      value={formData.preferredTiming}
+                      onChange={handleChange}
+                      maxLength={120}
+                      placeholder="e.g., Morning, Afternoon, Evening, or Weekends"
+                      className="ng-input"
+                    />
+                  </div>
+
+                  <button type="submit" className="ng-btn-primary w-full">
+                    Book My ₹99 Session
+                    <ArrowRight size={14} />
+                  </button>
+
+                  <p className="text-xs text-[#5A6776] text-center leading-relaxed">
+                    Submitting this form prepares a booking enquiry only.{' '}
+                    <span className="italic">{GURUKUL_INTRO_SESSION.disclosure}</span>
+                  </p>
+                </form>
+              )}
+            </ScrollReveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── SECTION 7 — FREQUENTLY ASKED QUESTIONS ──────────────────────────── */}
+      <section
+        id="nirmaan-faq"
+        className="py-16 lg:py-24 bg-[#F0ECE2] scroll-mt-20 overflow-hidden"
+      >
+        <div className="container-site">
+          <div className="max-w-3xl mx-auto">
+            <ScrollReveal className="mb-12">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C49B50] mb-3">
+                Common Questions
+              </p>
+              <h2 className="ng-serif text-3xl sm:text-4xl font-bold text-[#0C1D33] mb-4">
+                Frequently Asked Questions
+              </h2>
+              <div className="w-12 h-[3px] bg-[#C49B50]" />
+            </ScrollReveal>
+
+            <div className="space-y-4">
+              {GURUKUL_FAQS.map((item, idx) => {
+                const isOpen = openFaqIndex === idx
+                return (
+                  <div key={item.question} className="ng-card overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full px-6 py-5 flex items-center justify-between gap-4 text-left"
+                    >
+                      <span className="font-bold text-[#0C1D33] text-sm sm:text-base">
+                        {item.question}
+                      </span>
+                      <ChevronDown
+                        size={18}
+                        className={`text-[#C49B50] shrink-0 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-6 pb-5 pt-1 border-t border-[#DCD5C7]/60">
+                        <p className="text-[#5A6776] text-sm leading-relaxed">
+                          {item.answer}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  )
+}

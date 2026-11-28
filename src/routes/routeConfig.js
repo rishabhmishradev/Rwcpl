@@ -12,6 +12,7 @@ export const ROUTES = {
   LEGAL: '/legal',
   CERTIFICATES: '/certificates',
   GALLERY: '/gallery',
+  NIRMAAN_GURUKUL: '/nirmaan-gurukul',
   CONTACT: '/contact',
   QUOTE: '/get-a-quote',
   NOT_FOUND: '*',
@@ -24,6 +25,7 @@ export const NAV_LINKS = [
   { label: 'Services', path: ROUTES.SERVICES },
   { label: 'Projects', path: ROUTES.PROJECTS },
   { label: 'Departments', path: ROUTES.DEPARTMENTS },
+  { label: 'Nirmaan Gurukul', path: ROUTES.NIRMAAN_GURUKUL },
   {
     label: 'Company',
     path: null,
@@ -61,6 +63,7 @@ export const FOOTER_NAV = [
     title: 'Connect',
     links: [
       { label: 'Photo Gallery', path: ROUTES.GALLERY },
+      { label: 'Nirmaan Gurukul', path: ROUTES.NIRMAAN_GURUKUL },
       { label: 'Contact Us', path: ROUTES.CONTACT },
       { label: 'Get a Quote', path: ROUTES.QUOTE },
     ],

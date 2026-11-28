@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/layout/Layout'
+import NirmaanLayout from './components/nirmaan/NirmaanLayout'
 import { ROUTES } from './routes/routeConfig'
 
 // Public Pages
@@ -17,6 +18,7 @@ import Certificates from './pages/Certificates/Certificates'
 import Gallery from './pages/Gallery/Gallery'
 import Contact from './pages/Contact/Contact'
 import Quote from './pages/Quote/Quote'
+import NirmaanGurukul from './pages/NirmaanGurukul/NirmaanGurukul'
 import NotFound from './pages/NotFound/NotFound'
 
 export default function App() {
@@ -35,6 +37,7 @@ export default function App() {
       <Route element={<Layout><Legal /></Layout>} path={ROUTES.LEGAL} />
       <Route element={<Layout><Certificates /></Layout>} path={ROUTES.CERTIFICATES} />
       <Route element={<Layout><Gallery /></Layout>} path={ROUTES.GALLERY} />
+      <Route element={<NirmaanLayout><NirmaanGurukul /></NirmaanLayout>} path={ROUTES.NIRMAAN_GURUKUL} />
       <Route element={<Layout><Contact /></Layout>} path={ROUTES.CONTACT} />
       <Route element={<Layout><Quote /></Layout>} path={ROUTES.QUOTE} />
 

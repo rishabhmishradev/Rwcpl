@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   ChevronDown,
   Building2,
+  BookOpen,
   CheckCircle2,
   MapPin,
   Calendar,
@@ -14,7 +15,17 @@ import {
 import { motion, useInView } from 'framer-motion'
 import { ROUTES } from '../../routes/routeConfig'
 import CTASection from '../../components/common/CTASection'
-import { IMAGES, EXPERTISE_ITEMS, WHY_PILLARS, TIMELINE_ITEMS } from '../../data/homeData'
+import {
+  IMAGES,
+  EXPERTISE_ITEMS,
+  WHY_PILLARS,
+  TIMELINE_ITEMS,
+} from '../../data/homeData'
+import {
+  GURUKUL_HOME_CONTENT,
+  GURUKUL_IMAGES,
+  GURUKUL_INTRO_SESSION,
+} from '../../data/gurukulData'
 import { COMPANY, PROJECTS_DATA } from '../../data/company'
 
 // ─── Animation Variants ────────────────────────────────────────────────────────
@@ -98,69 +109,122 @@ function HeroSection() {
       </div>
 
       {/* Content */}
-      <div className="container-site relative z-10 pb-20 lg:pb-28 pt-32 lg:pt-36">
-        <div className="max-w-4xl">
-          {/* Eyebrow */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="flex items-center gap-3 mb-7"
-          >
-            <div className="w-8 h-[2px] bg-gold flex-shrink-0" />
-            <span className="text-gold/90 text-[11px] font-semibold uppercase tracking-[0.3em]">
-              Right Way Commerce Private Limited
-            </span>
-          </motion.div>
-
-          {/* Headline */}
-          <div className="overflow-hidden mb-2">
-            <motion.h1
-              initial={{ opacity: 0, y: 60 }}
+      <div className="container-site relative z-10 pb-20 lg:pb-28 pt-32 lg:pt-40">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
+          {/* Primary Company Hero Column */}
+          <div className="lg:col-span-7">
+            {/* Eyebrow */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-              className="font-display font-bold text-white leading-[0.92] tracking-tight"
-              style={{ fontSize: 'clamp(3rem, 7vw, 5.5rem)' }}
+              transition={{ duration: 0.6, delay: 0.1 }}
+              className="flex items-center gap-3 mb-7"
             >
-              Building Infrastructure.
-            </motion.h1>
-          </div>
-          <div className="overflow-hidden mb-8">
-            <motion.h1
-              initial={{ opacity: 0, y: 60 }}
+              <div className="w-8 h-[2px] bg-gold flex-shrink-0" />
+              <span className="text-gold/90 text-[11px] font-semibold uppercase tracking-[0.3em]">
+                Right Way Commerce Private Limited
+              </span>
+            </motion.div>
+
+            {/* Headline */}
+            <div className="overflow-hidden mb-2">
+              <motion.h1
+                initial={{ opacity: 0, y: 60 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+                className="font-display font-bold text-white leading-[0.92] tracking-tight"
+                style={{ fontSize: 'clamp(2.75rem, 6.2vw, 5.25rem)' }}
+              >
+                Building Infrastructure.
+              </motion.h1>
+            </div>
+            <div className="overflow-hidden mb-8">
+              <motion.h1
+                initial={{ opacity: 0, y: 60 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.32 }}
+                className="font-display font-bold text-gold leading-[0.92] tracking-tight"
+                style={{ fontSize: 'clamp(2.75rem, 6.2vw, 5.25rem)' }}
+              >
+                Creating Possibilities.
+              </motion.h1>
+            </div>
+
+            {/* Body */}
+            <motion.p
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.32 }}
-              className="font-display font-bold text-gold leading-[0.92] tracking-tight"
-              style={{ fontSize: 'clamp(3rem, 7vw, 5.5rem)' }}
+              transition={{ duration: 0.7, delay: 0.5 }}
+              className="text-white/60 text-base lg:text-lg leading-relaxed max-w-xl mb-10"
             >
-              Creating Possibilities.
-            </motion.h1>
+              Delivering construction and infrastructure solutions with a commitment to quality, reliability, and engineering excellence — {COMPANY.fullAddress}.
+            </motion.p>
+
+            {/* CTAs */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.65 }}
+              className="flex flex-col sm:flex-row items-start gap-4"
+            >
+              <Link to={ROUTES.PROJECTS} className="btn-primary group">
+                Explore Our Projects
+                <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
+              </Link>
+              <Link to={ROUTES.ABOUT} className="btn-outline-white group">
+                Discover Our Company
+              </Link>
+            </motion.div>
           </div>
 
-          {/* Body */}
-          <motion.p
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.5 }}
-            className="text-white/60 text-base lg:text-lg leading-relaxed max-w-xl mb-10"
-          >
-            Delivering construction and infrastructure solutions with a commitment to quality, reliability, and engineering excellence — {COMPANY.fullAddress}.
-          </motion.p>
-
-          {/* CTAs */}
+          {/* NIRMAAN GURUKUL Hero Spotlight Card */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.65 }}
-            className="flex flex-col sm:flex-row items-start gap-4"
+            transition={{ duration: 0.75, delay: 0.45 }}
+            className="lg:col-span-5"
           >
-            <Link to={ROUTES.PROJECTS} className="btn-primary group">
-              Explore Our Projects
-              <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-            <Link to={ROUTES.ABOUT} className="btn-outline-white group">
-              Discover Our Company
-            </Link>
+            <div className="bg-navy/90 backdrop-blur-md border border-gold/40 border-t-[3px] border-t-gold p-6 sm:p-8 shadow-2xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 border border-gold/50 bg-gold/10 mb-4">
+                <BookOpen size={12} className="text-gold" />
+                <span className="text-gold text-[10px] font-semibold uppercase tracking-[0.22em]">
+                  {GURUKUL_HOME_CONTENT.eyebrow}
+                </span>
+              </div>
+
+              <h2 className="font-display font-bold text-white text-2xl sm:text-3xl tracking-tight mb-1.5">
+                {GURUKUL_HOME_CONTENT.heading}
+              </h2>
+              <p className="text-gold text-xs sm:text-sm font-medium mb-4">
+                {GURUKUL_HOME_CONTENT.subheading}
+              </p>
+
+              <p className="text-white/75 text-xs sm:text-sm leading-relaxed mb-5">
+                Understand government tenders, road, bridge, and building contracting, and the practical challenges of project execution.
+              </p>
+
+              <div className="border-t border-b border-white/15 py-3.5 mb-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-[11px] uppercase tracking-wider text-white/60 font-medium">
+                    Introductory Learning Session
+                  </span>
+                  <span className="font-display font-bold text-gold text-lg">
+                    {GURUKUL_INTRO_SESSION.price}
+                  </span>
+                </div>
+                <p className="text-[11px] text-white/70 italic mt-1">
+                  {GURUKUL_INTRO_SESSION.disclosure}
+                </p>
+              </div>
+
+              <Link
+                to={ROUTES.NIRMAAN_GURUKUL}
+                className="btn-primary w-full justify-center group"
+              >
+                {GURUKUL_HOME_CONTENT.ctaLabel}
+                <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+              </Link>
+            </div>
           </motion.div>
         </div>
       </div>
@@ -641,7 +705,91 @@ function ExperienceSection() {
   )
 }
 
-// ─── SECTION 8 — CALL TO ACTION ──────────────────────────────────────────────
+// ─── SECTION 8 — NIRMAAN GURUKUL INITIATIVE ──────────────────────────────────
+function NirmaanGurukulSection() {
+  return (
+    <section className="page-section bg-white border-t border-steel/20 overflow-hidden">
+      <div className="container-site">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+          {/* Content Column */}
+          <ScrollReveal variant={slideLeft} className="lg:col-span-7">
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 border border-gold/50 bg-gold/10 mb-5">
+              <BookOpen size={13} className="text-gold" />
+              <span className="text-navy text-[11px] font-semibold uppercase tracking-[0.22em]">
+                {GURUKUL_HOME_CONTENT.eyebrow}
+              </span>
+            </div>
+
+            <h2
+              className="font-display font-bold text-navy leading-tight mb-2"
+              style={{ fontSize: 'clamp(2rem, 3.8vw, 3.25rem)' }}
+            >
+              {GURUKUL_HOME_CONTENT.heading}
+            </h2>
+            <p className="font-display font-semibold text-gold text-base sm:text-lg mb-5">
+              {GURUKUL_HOME_CONTENT.subheading}
+            </p>
+            <div className="divider-gold mb-7" />
+
+            <ul className="space-y-3 mb-6">
+              {GURUKUL_HOME_CONTENT.questions.map((question) => (
+                <li key={question} className="flex items-start gap-3 text-sm lg:text-base text-navy font-medium leading-relaxed">
+                  <CheckCircle2 size={16} className="text-gold shrink-0 mt-1" />
+                  <span>{question}</span>
+                </li>
+              ))}
+            </ul>
+
+            <p className="section-body mb-6">{GURUKUL_HOME_CONTENT.bodyParagraph}</p>
+
+            <div className="border-l-[3px] border-gold pl-5 py-1 mb-8 space-y-1">
+              <p className="text-steel text-sm lg:text-base font-medium">
+                {GURUKUL_HOME_CONTENT.closingLines[0]}
+              </p>
+              <p className="font-display font-bold text-navy text-base lg:text-lg">
+                {GURUKUL_HOME_CONTENT.closingLines[1]}
+              </p>
+            </div>
+
+            <Link to={ROUTES.NIRMAAN_GURUKUL} className="btn-primary group">
+              {GURUKUL_HOME_CONTENT.ctaLabel}
+              <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+          </ScrollReveal>
+
+          {/* Editorial Visual Column */}
+          <ScrollReveal variant={slideRight} delay={0.12} className="lg:col-span-5">
+            <div className="relative">
+              <div className="aspect-[4/3] overflow-hidden bg-navy border border-steel/20">
+                <img
+                  src={GURUKUL_IMAGES.homeFeature.src}
+                  alt={GURUKUL_IMAGES.homeFeature.alt}
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-navy/85 via-navy/25 to-transparent" />
+                <div className="absolute bottom-0 left-0 right-0 p-6 border-t border-gold/50 bg-navy/90">
+                  <p className="text-gold text-[11px] font-semibold uppercase tracking-[0.2em] mb-1">
+                    {GURUKUL_HOME_CONTENT.heading}
+                  </p>
+                  <p className="text-white/80 text-xs leading-relaxed">
+                    {GURUKUL_HOME_CONTENT.subheading}
+                  </p>
+                </div>
+              </div>
+              <div
+                className="hidden sm:block absolute -top-3 -right-3 w-16 h-16 border-t-[3px] border-r-[3px] border-gold pointer-events-none"
+                aria-hidden="true"
+              />
+            </div>
+          </ScrollReveal>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ─── SECTION 9 — CALL TO ACTION ──────────────────────────────────────────────
 function HomeCTASection() {
   return (
     <section className="relative py-20 lg:py-32 bg-navy overflow-hidden">
@@ -702,6 +850,7 @@ export default function Home() {
       <FeaturedProjectsSection />
       <WhySection />
       <ExperienceSection />
+      <NirmaanGurukulSection />
       <HomeCTASection />
     </>
   )
