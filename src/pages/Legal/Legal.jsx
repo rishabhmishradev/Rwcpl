@@ -57,10 +57,10 @@ function CorporateInformationSection() {
                 <MapPin size={17} className="text-gold shrink-0 mt-0.5" />
                 <div>
                   <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold block">
-                    Registered Jurisdiction
+                    Registered Office
                   </span>
                   <span className="text-sm font-medium text-white">
-                    {COMPANY.location}
+                    {COMPANY.fullAddress}
                   </span>
                 </div>
               </div>

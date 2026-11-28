@@ -1,3 +1,4 @@
+import directorPhoto from '../assets/dir/image.png'
 import {
   PRO1_COVER,
   PRO2_COVER,
@@ -18,8 +19,10 @@ export const COMPANY = {
   incorporationDate: '19 May 2010',
   incorporatedYear: 2010,
   director: 'Santosh Prasad',
+  directorImage: directorPhoto,
   tagline: 'Building Infrastructure. Creating Possibilities.',
   location: 'Ranchi, Jharkhand, India',
+  fullAddress: 'Ground Floor, Swami Purnanand Colony, Kamre, Ratu, Ranchi, Jharkhand, India',
   industry: 'Construction & Infrastructure',
   email: 'rightwaycommerce@gmail.com',
   phone: '', // Update with verified contact

@@ -21,7 +21,7 @@ export const LEGAL_PROFILE_ROWS = [
   { label: 'Incorporation Date', value: COMPANY.incorporationDate },
   {
     label: 'Registered Office',
-    value: 'Ground Floor, Swami Purnanand Colony, Kamre, Ratu, Ranchi, Jharkhand, India',
+    value: COMPANY.fullAddress,
   },
   { label: 'Director', value: COMPANY.director },
 ]
@@ -39,7 +39,7 @@ export const REGISTRATION_RECORDS = [
       { label: 'Legal Name', value: COMPANY.legalName },
       { label: 'Company Type', value: COMPANY.companyType },
       { label: 'Incorporation Date', value: COMPANY.incorporationDate },
-      { label: 'Registered Jurisdiction', value: COMPANY.location },
+      { label: 'Registered Office', value: COMPANY.fullAddress },
     ],
     // Configurable public visibility — kept restricted by default
     isFilePublic: false,

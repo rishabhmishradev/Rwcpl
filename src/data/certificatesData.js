@@ -46,7 +46,7 @@ export const ALL_CERTIFICATE_RECORDS = [
       { label: 'Legal Name', value: COMPANY.legalName },
       { label: 'Company Type', value: COMPANY.companyType },
       { label: 'Incorporation Date', value: COMPANY.incorporationDate },
-      { label: 'Registered Location', value: COMPANY.location },
+      { label: 'Registered Office', value: COMPANY.fullAddress },
     ],
     thumbnailUrl: null,
     fileUrl: null,

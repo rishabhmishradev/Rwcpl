@@ -29,7 +29,7 @@ export const EXPERIENCE_JOURNEY_MILESTONES = [
     year: '2010',
     title: 'Company Incorporation',
     description: `${COMPANY.legalName} was incorporated on ${COMPANY.incorporationDate}.`,
-    meta: `Registered Location: ${COMPANY.location} · ${COMPANY.companyType}`,
+    meta: `Registered Office: ${COMPANY.fullAddress} · ${COMPANY.companyType}`,
   },
   {
     year: '2017–2018',

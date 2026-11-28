@@ -62,7 +62,7 @@ export default function Footer() {
             <ul className="space-y-3">
               <li className="flex items-start gap-3 text-sm text-white/60">
                 <MapPin size={15} className="text-gold mt-0.5 shrink-0" />
-                <span>{COMPANY.location}</span>
+                <span>{COMPANY.fullAddress}</span>
               </li>
               {COMPANY.email && (
                 <li className="flex items-center gap-3 text-sm text-white/60">
@@ -113,7 +113,7 @@ export default function Footer() {
             © {year} Right Way Commerce Private Limited. All rights reserved.
           </p>
           <p className="text-xs text-white/30">
-            Ranchi, Jharkhand, India
+            {COMPANY.fullAddress}
           </p>
         </div>
       </div>

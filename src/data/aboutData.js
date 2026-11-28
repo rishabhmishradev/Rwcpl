@@ -29,7 +29,7 @@ export const CORPORATE_FACTS = [
   { label: 'Legal Name', value: COMPANY.legalName },
   { label: 'Company Type', value: COMPANY.companyType },
   { label: 'Incorporation Date', value: COMPANY.incorporationDate },
-  { label: 'Registered Location', value: COMPANY.location },
+  { label: 'Registered Office', value: COMPANY.fullAddress },
   { label: 'Director', value: COMPANY.director },
 ]
 
@@ -42,7 +42,7 @@ export const JOURNEY_MILESTONES = [
     summary:
       'Right Way Commerce Private Limited was incorporated on 19 May 2010 as a Private Limited Company based in Ranchi, Jharkhand, India.',
     details: [
-      'Registered Location: Ranchi, Jharkhand, India',
+      `Registered Office: ${COMPANY.fullAddress}`,
       'Company Type: Private Limited Company',
     ],
   },
@@ -114,8 +114,7 @@ export const LEADERSHIP_MEMBERS = [
     id: 'santosh-prasad',
     name: COMPANY.director,
     role: 'Director',
-    // Future approved fields (do not invent): image: null, bio: null
-    image: null,
+    image: COMPANY.directorImage,
     bio: null,
   },
 ]

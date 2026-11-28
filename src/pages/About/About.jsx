@@ -311,13 +311,17 @@ function LeadershipSection() {
               {LEADERSHIP_MEMBERS.map((member, index) => (
                 <ScrollReveal key={member.id} delay={index * 0.1}>
                   <div className="border border-steel/25 bg-white">
-                    {/* Restrained portrait slot — ready for future approved photograph */}
-                    <div className="aspect-[4/3] bg-navy relative flex flex-col items-center justify-center p-8 border-b-2 border-gold">
+                    {/* Portrait / fallback container */}
+                    <div
+                      className={`aspect-square bg-navy relative border-b-2 border-gold overflow-hidden ${
+                        member.image ? '' : 'flex flex-col items-center justify-center p-8'
+                      }`}
+                    >
                       {member.image ? (
                         <img
                           src={member.image}
                           alt={member.name}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover object-top"
                         />
                       ) : (
                         <>
