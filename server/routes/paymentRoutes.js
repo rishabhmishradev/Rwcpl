@@ -125,42 +125,39 @@ export function createPaymentRouter({
     } = validation.data
 
     const booking = bookingStore.getBookingByReference(bookingReference)
-    if (!booking) {
-      return res.status(404).json({
-        error: 'Booking reference not found.',
-      })
-    }
 
-    // Bind order strictly to the booking record and verify server-locked price/currency
-    if (booking.razorpayOrderId !== razorpayOrderId) {
-      return res.status(400).json({
-        error: 'Order ID does not belong to this booking reference.',
-      })
-    }
-    if (booking.amount !== SESSION_AMOUNT_PAISE || booking.currency !== SESSION_CURRENCY) {
-      return res.status(400).json({
-        error: 'Order amount or currency mismatch.',
-      })
-    }
-
-    // Return idempotently if already verified cleanly with the same payment ID
-    if (booking.paymentStatus === 'Paid') {
-      if (booking.razorpayPaymentId === razorpayPaymentId) {
-        return res.json({
-          verified: true,
-          bookingReference: booking.bookingReference,
-          paymentId: booking.razorpayPaymentId,
-          orderId: booking.razorpayOrderId,
-          amount: booking.amount,
-          amountInr: SESSION_FEE_INR,
-          currency: booking.currency,
-          paymentStatus: 'Paid',
-          verifiedAt: booking.verifiedAt,
+    // Bind order strictly to the booking record when present in this instance's store
+    if (booking) {
+      if (booking.razorpayOrderId !== razorpayOrderId) {
+        return res.status(400).json({
+          error: 'Order ID does not belong to this booking reference.',
         })
       }
-      return res.status(409).json({
-        error: 'This booking has already been settled with another payment.',
-      })
+      if (booking.amount !== SESSION_AMOUNT_PAISE || booking.currency !== SESSION_CURRENCY) {
+        return res.status(400).json({
+          error: 'Order amount or currency mismatch.',
+        })
+      }
+
+      // Return idempotently if already verified cleanly with the same payment ID
+      if (booking.paymentStatus === 'Paid') {
+        if (booking.razorpayPaymentId === razorpayPaymentId) {
+          return res.json({
+            verified: true,
+            bookingReference: booking.bookingReference,
+            paymentId: booking.razorpayPaymentId,
+            orderId: booking.razorpayOrderId,
+            amount: booking.amount,
+            amountInr: SESSION_FEE_INR,
+            currency: booking.currency,
+            paymentStatus: 'Paid',
+            verifiedAt: booking.verifiedAt,
+          })
+        }
+        return res.status(409).json({
+          error: 'This booking has already been settled with another payment.',
+        })
+      }
     }
 
     const isSignatureValid = verifyPaymentSignature({
@@ -175,6 +172,39 @@ export function createPaymentRouter({
         verified: false,
         error: 'Payment signature verification failed.',
       })
+    }
+
+    // In serverless deployments (e.g., Vercel), verify-payment may hit a fresh instance
+    // without the in-memory Pending booking; verify order ownership directly via Razorpay Orders API.
+    if (!booking) {
+      if (!razorpayClient?.orders?.fetch) {
+        return res.status(404).json({
+          error: 'Booking reference not found.',
+        })
+      }
+
+      try {
+        const orderRecord = await razorpayClient.orders.fetch(razorpayOrderId)
+        const orderBookingRef =
+          orderRecord?.receipt || orderRecord?.notes?.bookingReference || ''
+        if (
+          !orderRecord ||
+          orderBookingRef !== bookingReference ||
+          Number(orderRecord.amount) !== SESSION_AMOUNT_PAISE ||
+          String(orderRecord.currency).toUpperCase() !== SESSION_CURRENCY
+        ) {
+          return res.status(400).json({
+            verified: false,
+            error: 'Order ID does not match this booking reference or ₹99 session parameters.',
+          })
+        }
+      } catch (err) {
+        console.error('[Razorpay] Order fetch verification failed:', err?.message || 'Unknown error')
+        return res.status(502).json({
+          verified: false,
+          error: 'Could not confirm order details with payment gateway.',
+        })
+      }
     }
 
     // Cross-check payment details with Razorpay Payments API when available
@@ -201,10 +231,20 @@ export function createPaymentRouter({
       }
     }
 
-    const updated = bookingStore.markBookingPaid({
-      bookingReference,
-      razorpayPaymentId,
-    })
+    const updated = booking
+      ? bookingStore.markBookingPaid({
+          bookingReference,
+          razorpayPaymentId,
+        })
+      : {
+          bookingReference,
+          razorpayPaymentId,
+          razorpayOrderId,
+          amount: SESSION_AMOUNT_PAISE,
+          currency: SESSION_CURRENCY,
+          paymentStatus: 'Paid',
+          verifiedAt: new Date().toISOString(),
+        }
 
     return res.json({
       verified: true,

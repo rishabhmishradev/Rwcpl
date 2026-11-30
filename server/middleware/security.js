@@ -40,18 +40,29 @@ export function buildCorsMiddleware(frontendOrigin) {
     .map((origin) => origin.trim())
     .filter(Boolean)
 
-  return cors({
-    origin(origin, callback) {
-      // Allow same-origin requests and server-to-server calls (e.g. webhooks / curl / Vite proxy)
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true)
-        return
+  return cors((req, callback) => {
+    const origin = req.get('origin')
+    const requestHost = String(req.get('x-forwarded-host') || req.get('host') || '')
+      .split(',')[0]
+      .trim()
+
+    let isSameHostOrigin = false
+    if (origin && requestHost) {
+      try {
+        isSameHostOrigin = new URL(origin).host === requestHost
+      } catch {
+        isSameHostOrigin = false
       }
-      callback(new Error('Origin not allowed by CORS policy.'))
-    },
-    methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'X-Razorpay-Signature', 'X-Razorpay-Event-Id'],
-    credentials: false,
+    }
+
+    // Allow same-origin requests, configured origins, and server-to-server calls (webhooks/curl)
+    const allowed = !origin || isSameHostOrigin || allowedOrigins.includes(origin)
+    callback(allowed ? null : new Error('Origin not allowed by CORS policy.'), {
+      origin: allowed,
+      methods: ['GET', 'POST', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'X-Razorpay-Signature', 'X-Razorpay-Event-Id'],
+      credentials: false,
+    })
   })
 }
 

@@ -23,8 +23,13 @@ export function createApp({
   }),
   paymentRateLimiter = buildPaymentRateLimiter(),
   webhookRateLimiter = buildWebhookRateLimiter(),
+  trustProxy = Boolean(process.env.VERCEL),
 } = {}) {
   const app = express()
+
+  if (trustProxy) {
+    app.set('trust proxy', 1)
+  }
 
   app.disable('x-powered-by')
   app.use(buildSecurityHeadersMiddleware())

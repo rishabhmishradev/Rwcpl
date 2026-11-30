@@ -5,6 +5,7 @@ import { createApp } from '../server/app.js'
 import { loadConfig } from '../server/config/env.js'
 import { createBookingStore } from '../server/services/bookingStore.js'
 import { buildPaymentRateLimiter, buildWebhookRateLimiter } from '../server/middleware/security.js'
+import { normalizeVercelApiUrl } from '../api/index.js'
 
 const TEST_KEY_ID = 'rzp_test_ephemeral_key_123'
 const TEST_KEY_SECRET = crypto.randomBytes(24).toString('hex')
@@ -25,9 +26,11 @@ function signWebhook({ rawBody, webhookSecret = TEST_WEBHOOK_SECRET }) {
 }
 
 async function startTestServer({
+  fetchOrderOverride = null,
   fetchPaymentOverride = null,
   withKeys = true,
   rateLimitMax = 200,
+  trustProxy = false,
 } = {}) {
   let orderCounter = 0
 
@@ -44,6 +47,13 @@ async function startTestServer({
               status: 'created',
             }
           },
+          ...(fetchOrderOverride
+            ? {
+                async fetch(orderId) {
+                  return fetchOrderOverride(orderId)
+                },
+              }
+            : {}),
         },
         payments: {
           async fetch(paymentId) {
@@ -76,6 +86,7 @@ async function startTestServer({
     razorpayClient: fakeRazorpay,
     paymentRateLimiter: buildPaymentRateLimiter({ windowMs: 60_000, max: rateLimitMax }),
     webhookRateLimiter: buildWebhookRateLimiter({ windowMs: 60_000, max: rateLimitMax }),
+    trustProxy,
   })
 
   const server = await new Promise((resolve) => {
@@ -445,6 +456,101 @@ test('enforces rate limiting on payment endpoints', async () => {
     assert.equal(r2.status, 404)
     const r3 = await fetch(`${ctx.baseUrl}/api/booking/UNKNOWN3`)
     assert.equal(r3.status, 429)
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('verifies payment across serverless cold starts using Razorpay Orders API receipt fallback', async () => {
+  const coldBookingRef = 'NG-20261130-COLD01'
+  const coldOrderId = 'order_ColdStart99'
+  const coldPaymentId = 'pay_ColdStart99'
+
+  const ctx = await startTestServer({
+    fetchOrderOverride: async (orderId) => ({
+      id: orderId,
+      receipt: coldBookingRef,
+      amount: 9900,
+      currency: 'INR',
+      status: 'paid',
+    }),
+    fetchPaymentOverride: async (paymentId) => ({
+      id: paymentId,
+      order_id: coldOrderId,
+      amount: 9900,
+      currency: 'INR',
+      status: 'captured',
+    }),
+  })
+
+  try {
+    const signature = signPayment({ orderId: coldOrderId, paymentId: coldPaymentId })
+    const verifyRes = await fetch(`${ctx.baseUrl}/api/verify-payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        bookingReference: coldBookingRef,
+        razorpay_order_id: coldOrderId,
+        razorpay_payment_id: coldPaymentId,
+        razorpay_signature: signature,
+      }),
+    })
+
+    assert.equal(verifyRes.status, 200)
+    const json = await verifyRes.json()
+    assert.equal(json.verified, true)
+    assert.equal(json.paymentStatus, 'Paid')
+    assert.equal(json.bookingReference, coldBookingRef)
+    assert.equal(json.amountInr, 99)
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('rejects cold-start verification when Razorpay Orders API receipt mismatches bookingReference', async () => {
+  const ctx = await startTestServer({
+    fetchOrderOverride: async (orderId) => ({
+      id: orderId,
+      receipt: 'NG-OTHER-BOOKING',
+      amount: 9900,
+      currency: 'INR',
+    }),
+  })
+
+  try {
+    const signature = signPayment({ orderId: 'order_Other1', paymentId: 'pay_Other1' })
+    const verifyRes = await fetch(`${ctx.baseUrl}/api/verify-payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        bookingReference: 'NG-TAMPERED-REF',
+        razorpay_order_id: 'order_Other1',
+        razorpay_payment_id: 'pay_Other1',
+        razorpay_signature: signature,
+      }),
+    })
+
+    assert.equal(verifyRes.status, 400)
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('normalizes Vercel rewrite URLs and allows same-host origins behind proxy', async () => {
+  assert.equal(normalizeVercelApiUrl('/api/index.js?__path=create-order'), '/api/create-order')
+  assert.equal(normalizeVercelApiUrl('/api/index.js?__path=booking/NG-1&mode=test'), '/api/booking/NG-1?mode=test')
+  assert.equal(normalizeVercelApiUrl('/api/create-order?__path=create-order'), '/api/create-order')
+  assert.equal(normalizeVercelApiUrl('/api/health'), '/api/health')
+
+  const ctx = await startTestServer({ trustProxy: true })
+  try {
+    const sameHostRes = await fetch(`${ctx.baseUrl}/api/health`, {
+      headers: {
+        Origin: 'https://www.rwcpl.in',
+        'X-Forwarded-Host': 'www.rwcpl.in',
+      },
+    })
+    assert.equal(sameHostRes.status, 200)
   } finally {
     await ctx.close()
   }
