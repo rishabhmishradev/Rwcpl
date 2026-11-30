@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
+  AlertCircle,
   ArrowRight,
   BookOpen,
   Building2,
@@ -9,12 +10,13 @@ import {
   FileText,
   HardHat,
   Landmark,
-  Mail,
+  Loader2,
+  RotateCcw,
   ShieldCheck,
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import ScrollReveal, { revealVariants } from '../../components/common/ScrollReveal'
-import { COMPANY } from '../../data/company'
+import { loadRazorpayCheckout } from '../../utils/razorpayLoader'
 import {
   GURUKUL_CHALLENGES_SECTION,
   GURUKUL_FAQS,
@@ -39,7 +41,7 @@ const INITIAL_BOOKING = {
   mobile: '',
   email: '',
   cityDistrict: '',
-  learningGoal: '',
+  learningInterest: '',
   preferredTiming: '',
 }
 
@@ -52,7 +54,7 @@ function validateBookingForm(values) {
   if (digits.length < 10 || digits.length > 13) {
     errors.mobile = 'Please enter a valid 10-digit mobile number.'
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(values.email.trim())) {
     errors.email = 'Please enter a valid email address.'
   }
   if (!values.cityDistrict.trim() || values.cityDistrict.trim().length < 2) {
@@ -71,8 +73,13 @@ function scrollToSection(sectionId) {
 export default function NirmaanGurukul() {
   const [formData, setFormData] = useState(INITIAL_BOOKING)
   const [errors, setErrors] = useState({})
-  const [submittedEnquiry, setSubmittedEnquiry] = useState(null)
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [processingLabel, setProcessingLabel] = useState('')
+  const [paymentAlert, setPaymentAlert] = useState(null)
+  const [verifiedBooking, setVerifiedBooking] = useState(null)
   const [openFaqIndex, setOpenFaqIndex] = useState(0)
+
+  const inFlightRef = useRef(false)
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -84,40 +91,201 @@ export default function NirmaanGurukul() {
         return next
       })
     }
+    if (paymentAlert) {
+      setPaymentAlert(null)
+    }
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
+  const notifyFailure = async ({ bookingReference, razorpayOrderId, razorpayPaymentId, reason }) => {
+    if (!bookingReference || !razorpayOrderId) return
+    try {
+      await fetch('/api/mark-payment-failed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingReference,
+          razorpayOrderId,
+          razorpayPaymentId,
+          reason,
+        }),
+      })
+    } catch {
+      // Non-blocking audit call; UI handles retry cleanly regardless
+    }
+  }
+
+  const startPaymentFlow = async (e) => {
+    if (e) e.preventDefault()
+    if (inFlightRef.current || isProcessing) return
+
     const validationErrors = validateBookingForm(formData)
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
       return
     }
+
+    inFlightRef.current = true
+    setIsProcessing(true)
     setErrors({})
-    setSubmittedEnquiry({ ...formData })
+    setPaymentAlert(null)
+    setProcessingLabel('Creating ₹99 session order...')
+
+    let createdOrder = null
+
+    try {
+      const orderResponse = await fetch('/api/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: formData.fullName.trim(),
+          mobile: formData.mobile.trim(),
+          email: formData.email.trim(),
+          cityDistrict: formData.cityDistrict.trim(),
+          learningInterest: formData.learningInterest.trim(),
+          preferredTiming: formData.preferredTiming.trim(),
+        }),
+      })
+
+      const orderPayload = await orderResponse.json().catch(() => ({}))
+      if (!orderResponse.ok) {
+        throw new Error(
+          orderPayload.error || 'Could not create payment order. Please try again.'
+        )
+      }
+
+      createdOrder = orderPayload
+      setProcessingLabel('Loading secure Razorpay Checkout...')
+      await loadRazorpayCheckout()
+
+      const publicKey = import.meta.env.VITE_RAZORPAY_KEY_ID || createdOrder.keyId
+      if (!publicKey) {
+        throw new Error('Razorpay public Key ID is not configured.')
+      }
+
+      setProcessingLabel('Awaiting payment completion...')
+
+      const checkoutOptions = {
+        key: publicKey,
+        amount: createdOrder.amount,
+        currency: createdOrder.currency,
+        name: 'NIRMAAN GURUKUL',
+        description: 'Introductory Learning Session (Single Session)',
+        order_id: createdOrder.orderId,
+        prefill: {
+          name: formData.fullName.trim(),
+          email: formData.email.trim(),
+          contact: formData.mobile.trim(),
+        },
+        notes: {
+          initiative: 'NIRMAAN GURUKUL',
+          bookingReference: createdOrder.bookingReference,
+          cityDistrict: formData.cityDistrict.trim(),
+        },
+        theme: {
+          color: '#0C1D33',
+        },
+        modal: {
+          ondismiss: () => {
+            inFlightRef.current = false
+            setIsProcessing(false)
+            setProcessingLabel('')
+            setPaymentAlert({
+              type: 'cancelled',
+              title: 'Payment Window Closed',
+              message:
+                'You closed the payment checkout before completing payment. Your booking details have been preserved below so you can retry whenever ready.',
+            })
+          },
+        },
+        handler: async (razorpayResponse) => {
+          setProcessingLabel('Verifying payment signature...')
+          try {
+            const verifyResponse = await fetch('/api/verify-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                bookingReference: createdOrder.bookingReference,
+                razorpay_order_id: razorpayResponse.razorpay_order_id,
+                razorpay_payment_id: razorpayResponse.razorpay_payment_id,
+                razorpay_signature: razorpayResponse.razorpay_signature,
+              }),
+            })
+
+            const verifyPayload = await verifyResponse.json().catch(() => ({}))
+            if (!verifyResponse.ok || !verifyPayload.verified || verifyPayload.paymentStatus !== 'Paid') {
+              throw new Error(
+                verifyPayload.error || 'Payment verification failed on the server.'
+              )
+            }
+
+            setVerifiedBooking({
+              ...verifyPayload,
+              fullName: formData.fullName.trim(),
+              cityDistrict: formData.cityDistrict.trim(),
+              preferredTiming: formData.preferredTiming.trim(),
+            })
+            setPaymentAlert(null)
+          } catch (verifyErr) {
+            setPaymentAlert({
+              type: 'error',
+              title: 'Verification Could Not Be Completed',
+              message:
+                verifyErr?.message ||
+                'Payment verification failed. Your booking was not marked as Paid. Please retry or verify your payment reference.',
+            })
+          } finally {
+            inFlightRef.current = false
+            setIsProcessing(false)
+            setProcessingLabel('')
+          }
+        },
+      }
+
+      const rzp = new window.Razorpay(checkoutOptions)
+
+      rzp.on('payment.failed', async (failureEvent) => {
+        const failureReason =
+          failureEvent?.error?.description ||
+          failureEvent?.error?.reason ||
+          'Payment attempt was unsuccessful.'
+
+        await notifyFailure({
+          bookingReference: createdOrder.bookingReference,
+          razorpayOrderId: createdOrder.orderId,
+          razorpayPaymentId: failureEvent?.error?.metadata?.payment_id || null,
+          reason: failureReason,
+        })
+
+        inFlightRef.current = false
+        setIsProcessing(false)
+        setProcessingLabel('')
+        setPaymentAlert({
+          type: 'error',
+          title: 'Payment Failed',
+          message: `${failureReason} Your booking details remain filled below — click Retry Payment to try again.`,
+        })
+      })
+
+      rzp.open()
+    } catch (err) {
+      inFlightRef.current = false
+      setIsProcessing(false)
+      setProcessingLabel('')
+      setPaymentAlert({
+        type: 'error',
+        title: 'Unable to Start Payment Checkout',
+        message:
+          err?.message ||
+          'Unable to reach the payment server. Please ensure the payment backend and Razorpay credentials are active.',
+      })
+    }
   }
 
-  const handleReset = () => {
+  const handleBookAnother = () => {
     setFormData(INITIAL_BOOKING)
     setErrors({})
-    setSubmittedEnquiry(null)
-  }
-
-  const buildMailtoHref = (data) => {
-    const subject = `NIRMAAN GURUKUL — ₹99 Introductory Session Enquiry (${data.fullName})`
-    const body = [
-      'Form: NIRMAAN GURUKUL — Book Your Session',
-      '',
-      `Full Name: ${data.fullName}`,
-      `Mobile Number: ${data.mobile}`,
-      `Email Address: ${data.email}`,
-      `City / District: ${data.cityDistrict}`,
-      `What would you like to learn?: ${data.learningGoal || 'Not specified'}`,
-      `Preferred Session Timing: ${data.preferredTiming || 'Not specified'}`,
-      '',
-      'Session Fee Referenced: ₹99 / Introductory Session (Complete courses and additional learning programmes are charged separately.)',
-    ].join('\n')
-    return `mailto:${COMPANY.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    setPaymentAlert(null)
+    setVerifiedBooking(null)
   }
 
   return (
@@ -429,7 +597,7 @@ export default function NirmaanGurukul() {
         </div>
       </section>
 
-      {/* ─── SECTION 6 — BOOKING ENQUIRY FORM ────────────────────────────────── */}
+      {/* ─── SECTION 6 — BOOK YOUR ₹99 SESSION (RAZORPAY CHECKOUT) ───────────── */}
       <section
         id="nirmaan-book"
         className="py-16 lg:py-24 bg-[#FAF8F3] border-b border-[#DCD5C7] scroll-mt-20 overflow-hidden"
@@ -438,14 +606,14 @@ export default function NirmaanGurukul() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
             <ScrollReveal variant={revealVariants.slideLeft} className="lg:col-span-5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C49B50] mb-3">
-                Session Enquiry
+                Session Booking
               </p>
               <h2 className="ng-serif text-3xl sm:text-4xl font-bold text-[#0C1D33] mb-5">
                 Book Your Session
               </h2>
               <div className="w-12 h-[3px] bg-[#C49B50] mb-6" />
               <p className="text-[#5A6776] text-base leading-relaxed mb-6">
-                Submit your enquiry for the ₹99 introductory learning session of NIRMAAN GURUKUL. Our programme team will respond with available introductory session details.
+                Enter your details below to book the NIRMAAN GURUKUL introductory learning session for ₹99 via secure Razorpay Standard Checkout. Session timing confirmation will be shared separately after payment verification.
               </p>
 
               <div className="bg-[#F0ECE2] border-l-[3px] border-[#C49B50] p-5 space-y-2">
@@ -460,74 +628,108 @@ export default function NirmaanGurukul() {
             </ScrollReveal>
 
             <ScrollReveal variant={revealVariants.slideRight} delay={0.1} className="lg:col-span-7">
-              {submittedEnquiry ? (
+              {verifiedBooking ? (
                 <div className="ng-card border-t-[3px] border-t-[#C49B50] p-8 sm:p-10">
                   <div className="w-12 h-12 bg-[#0C1D33] flex items-center justify-center rounded-sm mb-5">
                     <CheckCircle2 size={24} className="text-[#C49B50]" />
                   </div>
-                  <h3 className="ng-serif font-bold text-[#0C1D33] text-2xl mb-3">
-                    Booking Enquiry Prepared
+                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C49B50] mb-2">
+                    Payment Verified
+                  </p>
+                  <h3 className="ng-serif font-bold text-[#0C1D33] text-2xl sm:text-3xl mb-3">
+                    Introductory Session Payment Confirmed
                   </h3>
                   <p className="text-[#5A6776] text-sm leading-relaxed mb-6">
-                    Online payment checkout is not active on this page, so your submission is treated strictly as a session booking enquiry. Click &ldquo;Send Enquiry via Email&rdquo; below to dispatch your details for the NIRMAAN GURUKUL ₹99 introductory session.
+                    Your ₹99 introductory learning session payment has been cryptographically verified. Session scheduling details will be shared separately by the NIRMAAN GURUKUL coordination team.
                   </p>
 
-                  <div className="border-t border-b border-[#DCD5C7] py-4 my-5 space-y-2 text-xs">
+                  <dl className="border-t border-b border-[#DCD5C7] py-4 my-5 space-y-3 text-xs sm:text-sm">
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#5A6776]">Full Name</span>
-                      <span className="font-semibold text-[#0C1D33] text-right">{submittedEnquiry.fullName}</span>
+                      <dt className="text-[#5A6776]">Booking Reference</dt>
+                      <dd className="font-bold text-[#0C1D33] text-right">
+                        {verifiedBooking.bookingReference}
+                      </dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#5A6776]">Mobile Number</span>
-                      <span className="font-semibold text-[#0C1D33] text-right">{submittedEnquiry.mobile}</span>
+                      <dt className="text-[#5A6776]">Payment ID</dt>
+                      <dd className="font-mono font-semibold text-[#0C1D33] text-right">
+                        {verifiedBooking.paymentId}
+                      </dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#5A6776]">Email Address</span>
-                      <span className="font-semibold text-[#0C1D33] text-right">{submittedEnquiry.email}</span>
+                      <dt className="text-[#5A6776]">Amount Paid</dt>
+                      <dd className="font-bold text-[#0C1D33] text-right">
+                        ₹{verifiedBooking.amountInr || 99} ({verifiedBooking.currency})
+                      </dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#5A6776]">City / District</span>
-                      <span className="font-semibold text-[#0C1D33] text-right">{submittedEnquiry.cityDistrict}</span>
+                      <dt className="text-[#5A6776]">Payment Status</dt>
+                      <dd className="font-bold text-emerald-700 text-right">
+                        {verifiedBooking.paymentStatus}
+                      </dd>
                     </div>
-                    {submittedEnquiry.preferredTiming && (
-                      <div className="flex justify-between gap-4">
-                        <span className="text-[#5A6776]">Preferred Timing</span>
-                        <span className="font-semibold text-[#0C1D33] text-right">{submittedEnquiry.preferredTiming}</span>
-                      </div>
-                    )}
-                  </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-[#5A6776]">Participant</dt>
+                      <dd className="font-semibold text-[#0C1D33] text-right">
+                        {verifiedBooking.fullName} ({verifiedBooking.cityDistrict})
+                      </dd>
+                    </div>
+                  </dl>
 
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <a
-                      href={buildMailtoHref(submittedEnquiry)}
-                      className="ng-btn-primary"
-                    >
-                      <Mail size={14} />
-                      Send Enquiry via Email
-                    </a>
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="ng-btn-outline-dark"
-                    >
-                      Submit Another Enquiry
-                    </button>
-                  </div>
+                  <p className="text-xs text-[#5A6776] italic mb-6">
+                    {GURUKUL_INTRO_SESSION.disclosure}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={handleBookAnother}
+                    className="ng-btn-outline-dark"
+                  >
+                    Book Another Introductory Session
+                  </button>
                 </div>
               ) : (
                 <form
-                  onSubmit={handleSubmit}
+                  onSubmit={startPaymentFlow}
                   noValidate
                   className="ng-card border-t-[3px] border-t-[#C49B50] p-7 sm:p-10 space-y-6"
                 >
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C49B50] mb-1.5">
-                      Session Registration Enquiry
+                      Razorpay Standard Checkout
                     </p>
                     <h3 className="ng-serif font-bold text-[#0C1D33] text-xl sm:text-2xl">
                       Book Your ₹99 Introductory Session
                     </h3>
                   </div>
+
+                  {paymentAlert && (
+                    <div
+                      role="alert"
+                      className={`p-4 border-l-4 text-xs sm:text-sm space-y-2 ${
+                        paymentAlert.type === 'cancelled'
+                          ? 'bg-[#F0ECE2] border-[#C49B50] text-[#0C1D33]'
+                          : 'bg-red-50 border-red-700 text-red-900'
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-bold">{paymentAlert.title}</p>
+                          <p className="mt-1 leading-relaxed">{paymentAlert.message}</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isProcessing}
+                        onClick={() => startPaymentFlow()}
+                        className="inline-flex items-center gap-1.5 font-semibold underline underline-offset-2 text-xs"
+                      >
+                        <RotateCcw size={12} />
+                        Retry ₹99 Payment
+                      </button>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
@@ -540,10 +742,11 @@ export default function NirmaanGurukul() {
                         name="fullName"
                         value={formData.fullName}
                         onChange={handleChange}
+                        disabled={isProcessing}
                         required
                         maxLength={120}
                         placeholder="Enter your full name"
-                        className="ng-input"
+                        className="ng-input disabled:opacity-60"
                       />
                       {errors.fullName && (
                         <p className="text-xs text-red-700 mt-1.5">{errors.fullName}</p>
@@ -560,10 +763,11 @@ export default function NirmaanGurukul() {
                         name="mobile"
                         value={formData.mobile}
                         onChange={handleChange}
+                        disabled={isProcessing}
                         required
                         maxLength={20}
                         placeholder="Your 10-digit mobile number"
-                        className="ng-input"
+                        className="ng-input disabled:opacity-60"
                       />
                       {errors.mobile && (
                         <p className="text-xs text-red-700 mt-1.5">{errors.mobile}</p>
@@ -582,10 +786,11 @@ export default function NirmaanGurukul() {
                         name="email"
                         value={formData.email}
                         onChange={handleChange}
+                        disabled={isProcessing}
                         required
                         maxLength={160}
                         placeholder="your@email.com"
-                        className="ng-input"
+                        className="ng-input disabled:opacity-60"
                       />
                       {errors.email && (
                         <p className="text-xs text-red-700 mt-1.5">{errors.email}</p>
@@ -602,10 +807,11 @@ export default function NirmaanGurukul() {
                         name="cityDistrict"
                         value={formData.cityDistrict}
                         onChange={handleChange}
+                        disabled={isProcessing}
                         required
                         maxLength={120}
                         placeholder="e.g., Ranchi, Hazaribagh"
-                        className="ng-input"
+                        className="ng-input disabled:opacity-60"
                       />
                       {errors.cityDistrict && (
                         <p className="text-xs text-red-700 mt-1.5">{errors.cityDistrict}</p>
@@ -619,13 +825,14 @@ export default function NirmaanGurukul() {
                     </label>
                     <textarea
                       id="ng-learn"
-                      name="learningGoal"
-                      value={formData.learningGoal}
+                      name="learningInterest"
+                      value={formData.learningInterest}
                       onChange={handleChange}
+                      disabled={isProcessing}
                       maxLength={2000}
                       rows={4}
                       placeholder="Share your interest areas such as tender procedures, road or bridge contracting, or practical challenges..."
-                      className="ng-input resize-none"
+                      className="ng-input resize-none disabled:opacity-60"
                     />
                   </div>
 
@@ -639,19 +846,33 @@ export default function NirmaanGurukul() {
                       name="preferredTiming"
                       value={formData.preferredTiming}
                       onChange={handleChange}
+                      disabled={isProcessing}
                       maxLength={120}
                       placeholder="e.g., Morning, Afternoon, Evening, or Weekends"
-                      className="ng-input"
+                      className="ng-input disabled:opacity-60"
                     />
                   </div>
 
-                  <button type="submit" className="ng-btn-primary w-full">
-                    Book My ₹99 Session
-                    <ArrowRight size={14} />
+                  <button
+                    type="submit"
+                    disabled={isProcessing}
+                    className="ng-btn-primary w-full disabled:opacity-70 disabled:cursor-not-allowed"
+                  >
+                    {isProcessing ? (
+                      <>
+                        <Loader2 size={15} className="animate-spin" />
+                        <span>{processingLabel || 'Processing...'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Book My ₹99 Session</span>
+                        <ArrowRight size={14} />
+                      </>
+                    )}
                   </button>
 
                   <p className="text-xs text-[#5A6776] text-center leading-relaxed">
-                    Submitting this form prepares a booking enquiry only.{' '}
+                    Fixed introductory session amount: <span className="font-semibold text-[#0C1D33]">₹99 (INR)</span>.{' '}
                     <span className="italic">{GURUKUL_INTRO_SESSION.disclosure}</span>
                   </p>
                 </form>
