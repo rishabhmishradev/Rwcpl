@@ -11,6 +11,7 @@ import {
 import {
   maskEmail,
   maskMobile,
+  sanitizeSingleLine,
   sanitizeString,
   validateBookingPayload,
   validateVerificationPayload,
@@ -25,6 +26,7 @@ export function createPaymentRouter({
   bookingStore,
   paymentRateLimiter,
   webhookRateLimiter,
+  googleScriptNotifier = null,
 }) {
   const router = express.Router()
 
@@ -33,6 +35,7 @@ export function createPaymentRouter({
       status: 'ok',
       razorpayConfigured: Boolean(config.razorpayKeyId && config.razorpayKeySecret && razorpayClient),
       webhookConfigured: Boolean(config.razorpayWebhookSecret),
+      enquiryEmailConfigured: Boolean(googleScriptNotifier?.isConfigured?.()),
       persistentDatabaseConfigured: false,
     })
   })
@@ -246,6 +249,58 @@ export function createPaymentRouter({
           verifiedAt: new Date().toISOString(),
         }
 
+    // Dispatch verified session booking notification strictly AFTER cryptographic verification.
+    // Email notification outcome NEVER alters or overrides Razorpay verification status.
+    let emailNotification = {
+      delivered: false,
+      error: 'Email notification service is not configured on the server.',
+    }
+
+    if (googleScriptNotifier?.isConfigured?.()) {
+      try {
+        const notifyFields = {
+          bookingReference: updated.bookingReference,
+          fullName: booking?.fullName || sanitizeSingleLine(req.body?.fullName || '', 120),
+          mobile: booking?.mobile || sanitizeSingleLine(req.body?.mobile || '', 20),
+          email: booking?.email || sanitizeSingleLine(req.body?.email || '', 254).toLowerCase(),
+          cityDistrict: booking?.cityDistrict || sanitizeSingleLine(req.body?.cityDistrict || '', 120),
+          learningInterest:
+            booking?.learningInterest || sanitizeString(req.body?.learningInterest || '', 2000),
+          preferredTiming:
+            booking?.preferredTiming || sanitizeSingleLine(req.body?.preferredTiming || '', 120),
+          amountInr: SESSION_FEE_INR,
+          currency: SESSION_CURRENCY,
+          paymentStatus: 'Paid (Verified via Razorpay HMAC)',
+          razorpayOrderId: updated.razorpayOrderId,
+          razorpayPaymentId: updated.razorpayPaymentId,
+        }
+
+        const notifyResult = await googleScriptNotifier.notify({
+          formType: 'nirmaan-gurukul',
+          formName: 'NIRMAAN GURUKUL Session Booking (₹99 Paid)',
+          fields: notifyFields,
+        })
+
+        emailNotification = notifyResult.ok
+          ? {
+              delivered: true,
+              submittedAt: notifyResult.submittedAt,
+              submissionDate: notifyResult.submissionDate,
+            }
+          : {
+              delivered: false,
+              error:
+                notifyResult.error ||
+                'Payment verified, but booking email notification could not be confirmed.',
+            }
+      } catch {
+        emailNotification = {
+          delivered: false,
+          error: 'Payment verified, but booking email notification encountered an error.',
+        }
+      }
+    }
+
     return res.json({
       verified: true,
       bookingReference: updated.bookingReference,
@@ -256,8 +311,9 @@ export function createPaymentRouter({
       currency: updated.currency,
       paymentStatus: updated.paymentStatus,
       verifiedAt: updated.verifiedAt,
+      emailNotification,
       persistentStorageNotice:
-        'Verified in current server session (attach PostgreSQL/MongoDB for permanent storage and SMTP for automated email confirmation).',
+        'Verified via Razorpay signature check in current server session (attach PostgreSQL/MongoDB for permanent database storage).',
     })
   })
 

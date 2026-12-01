@@ -8,6 +8,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') })
 export const SESSION_AMOUNT_PAISE = 9900
 export const SESSION_FEE_INR = 99
 export const SESSION_CURRENCY = 'INR'
+export const DEFAULT_ENQUIRY_RECIPIENT = 'rwcpl.finance@gmail.com'
 
 export function loadConfig(overrides = {}) {
   const keyId = (overrides.razorpayKeyId ?? process.env.RAZORPAY_KEY_ID ?? '').trim()
@@ -16,6 +17,16 @@ export function loadConfig(overrides = {}) {
     overrides.razorpayWebhookSecret ??
     process.env.RAZORPAY_WEBHOOK_SECRET ??
     ''
+  ).trim()
+  const googleScriptUrl = (
+    overrides.googleScriptUrl ??
+    process.env.GOOGLE_SCRIPT_URL ??
+    ''
+  ).trim()
+  const enquiryRecipientEmail = (
+    overrides.enquiryRecipientEmail ??
+    process.env.ENQUIRY_RECIPIENT_EMAIL ??
+    DEFAULT_ENQUIRY_RECIPIENT
   ).trim()
 
   const parsedPort = Number(
@@ -33,6 +44,8 @@ export function loadConfig(overrides = {}) {
     razorpayKeyId: keyId,
     razorpayKeySecret: keySecret,
     razorpayWebhookSecret: webhookSecret,
+    googleScriptUrl,
+    enquiryRecipientEmail,
     port,
     host: '127.0.0.1',
     frontendOrigin,

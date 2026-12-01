@@ -1,10 +1,15 @@
-import { useState } from 'react'
-import { ArrowRight, Building2, CheckCircle2, ClipboardList, Compass, Landmark, Layers, Mail, MapPin, Phone, Route } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { AlertCircle, ArrowRight, Building2, CheckCircle2, ClipboardList, Compass, Landmark, Layers, Loader2, Mail, MapPin, Phone, Route } from 'lucide-react'
 import PageHero from '../../components/common/PageHero'
 import CTASection from '../../components/common/CTASection'
 import ScrollReveal from '../../components/common/ScrollReveal'
 import { ROUTES } from '../../routes/routeConfig'
 import { COMPANY } from '../../data/company'
+import {
+  EMAIL_INPUT_RE,
+  focusFirstInvalidField,
+  submitEnquiryNotification,
+} from '../../utils/enquiryClient'
 
 const QUOTE_HERO_IMAGE = {
   src: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1920&q=80&auto=format&fit=crop',
@@ -30,43 +35,127 @@ const INITIAL_QUOTE = {
   description: '',
 }
 
+const QUOTE_FIELDS_ORDER = ['name', 'phone', 'email', 'description']
+
+function validateQuoteField(field, value) {
+  const trimmed = String(value || '').trim()
+  switch (field) {
+    case 'name':
+      return trimmed.length < 2 ? 'Please enter your full name (minimum 2 characters).' : ''
+    case 'phone': {
+      const digits = trimmed.replace(/\D/g, '')
+      return digits.length < 7 || digits.length > 15 ? 'Please enter a valid contact phone number.' : ''
+    }
+    case 'email':
+      return !EMAIL_INPUT_RE.test(trimmed) ? 'Please enter a valid email address.' : ''
+    case 'description':
+      return trimmed.length < 10
+        ? 'Please describe your project scope (minimum 10 characters).'
+        : ''
+    default:
+      return ''
+  }
+}
+
+function validateQuoteForm(values) {
+  const errors = {}
+  for (const field of QUOTE_FIELDS_ORDER) {
+    const err = validateQuoteField(field, values[field])
+    if (err) errors[field] = err
+  }
+  return errors
+}
+
 export default function Quote() {
   const [formData, setFormData] = useState(INITIAL_QUOTE)
+  const [honeypot, setHoneypot] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [submitError, setSubmitError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [submittedQuote, setSubmittedQuote] = useState(null)
+
+  const formLoadedAtRef = useRef(Date.now())
+  const fieldRefs = useRef({})
 
   const handleChange = (e) => {
     const { name, value } = e.target
     setFormData((prev) => ({ ...prev, [name]: value }))
+    if (fieldErrors[name]) {
+      const resolvedError = validateQuoteField(name, value)
+      if (!resolvedError) {
+        setFieldErrors((prev) => {
+          const next = { ...prev }
+          delete next[name]
+          return next
+        })
+      }
+    }
+    if (submitError) setSubmitError('')
   }
 
-  const handleSubmit = (e) => {
+  const handleBlur = (e) => {
+    const { name, value } = e.target
+    const err = validateQuoteField(name, value)
+    setFieldErrors((prev) => {
+      if (err) return { ...prev, [name]: err }
+      if (!prev[name]) return prev
+      const next = { ...prev }
+      delete next[name]
+      return next
+    })
+  }
+
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    setSubmittedQuote({ ...formData })
+    if (isSubmitting) return
+
+    const validationErrors = validateQuoteForm(formData)
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors)
+      focusFirstInvalidField(QUOTE_FIELDS_ORDER, validationErrors, fieldRefs)
+      return
+    }
+
+    setIsSubmitting(true)
+    setSubmitError('')
+
+    try {
+      const result = await submitEnquiryNotification({
+        formType: 'quote',
+        fields: {
+          name: formData.name.trim(),
+          organisation: formData.organisation.trim(),
+          phone: formData.phone.trim(),
+          email: formData.email.trim(),
+          projectType: formData.projectType,
+          location: formData.location.trim(),
+          description: formData.description.trim(),
+        },
+        honeypot,
+        formLoadedAt: formLoadedAtRef.current,
+      })
+
+      setSubmittedQuote({
+        ...formData,
+        submissionDate: result.submissionDate,
+      })
+    } catch (err) {
+      setSubmitError(
+        err?.message ||
+          'Unable to submit your quotation enquiry right now. Please try again.'
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const handleReset = () => {
     setFormData(INITIAL_QUOTE)
+    setHoneypot('')
+    setFieldErrors({})
+    setSubmitError('')
     setSubmittedQuote(null)
-  }
-
-  const buildMailtoHref = (data) => {
-    const subject = `New Quote Enquiry – RIGHT WAY COMMERCE: ${data.projectType}`
-    const body = [
-      `Recipient: ${COMPANY.legalName} (${COMPANY.email})`,
-      `Registered Office: ${COMPANY.fullAddress}`,
-      `Contact Numbers: ${COMPANY.phones.map((p) => p.number).join(', ')}`,
-      '',
-      `Name: ${data.name}`,
-      `Organisation: ${data.organisation || 'Not provided'}`,
-      `Phone: ${data.phone}`,
-      `Email: ${data.email}`,
-      `Service Area: ${data.projectType}`,
-      `Location: ${data.location || 'Not provided'}`,
-      '',
-      'Project Description:',
-      data.description,
-    ].join('\n')
-    return `mailto:${COMPANY.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    formLoadedAtRef.current = Date.now()
   }
 
   return (
@@ -88,16 +177,16 @@ export default function Quote() {
           <div className="max-w-3xl mx-auto">
             <ScrollReveal>
               {submittedQuote ? (
-                <div className="bg-steel/10 border-x border-b border-steel/25 border-t-[3px] border-t-gold p-8 lg:p-12">
+                <div className="bg-steel/10 border-x border-b border-steel/25 border-t-[3px] border-t-gold p-8 lg:p-12" role="status" aria-live="polite">
                   <div className="w-14 h-14 bg-navy flex items-center justify-center mb-6">
                     <CheckCircle2 size={24} className="text-gold" />
                   </div>
-                  <p className="section-label">Quotation Request Prepared</p>
+                  <p className="section-label">Quotation Request Sent</p>
                   <h2 className="font-display font-bold text-navy text-2xl sm:text-3xl mb-3">
                     Thank you, {submittedQuote.name}.
                   </h2>
                   <p className="text-steel text-sm sm:text-base leading-relaxed mb-8">
-                    Your quotation summary is ready below. Click &ldquo;Send via Email&rdquo; to dispatch this enquiry directly to {COMPANY.email}.
+                    Your quotation enquiry has been delivered to our team. We will review your project scope and get back to you shortly.
                   </p>
 
                   <dl className="bg-white border border-steel/25 divide-y divide-steel/15 mb-8 text-sm">
@@ -121,27 +210,49 @@ export default function Quote() {
                       <dt className="text-steel">Contact</dt>
                       <dd className="font-semibold text-navy">{submittedQuote.phone} · {submittedQuote.email}</dd>
                     </div>
+                    {submittedQuote.submissionDate && (
+                      <div className="px-5 py-3.5 flex justify-between gap-4">
+                        <dt className="text-steel">Submitted</dt>
+                        <dd className="font-semibold text-navy">{submittedQuote.submissionDate}</dd>
+                      </div>
+                    )}
                   </dl>
 
                   <div className="flex flex-col sm:flex-row gap-3">
-                    <a
-                      href={buildMailtoHref(submittedQuote)}
-                      className="btn-primary justify-center"
-                    >
-                      <Mail size={14} />
-                      Send via Email
-                    </a>
                     <button
                       type="button"
                       onClick={handleReset}
-                      className="btn-secondary justify-center"
+                      className="btn-primary justify-center"
                     >
-                      Edit / New Enquiry
+                      Submit Another Enquiry
                     </button>
                   </div>
                 </div>
               ) : (
-                <form className="space-y-8 border-x border-b border-steel/25 border-t-[3px] border-t-gold p-7 sm:p-10 bg-white" onSubmit={handleSubmit}>
+                <form className="space-y-8 border-x border-b border-steel/25 border-t-[3px] border-t-gold p-7 sm:p-10 bg-white" onSubmit={handleSubmit} noValidate>
+                  {submitError && (
+                    <div
+                      role="alert"
+                      className="p-4 border-l-4 border-red-700 bg-red-50 text-red-900 text-xs sm:text-sm flex items-start gap-2.5"
+                    >
+                      <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                      <span>{submitError}</span>
+                    </div>
+                  )}
+
+                  <div className="sr-only" aria-hidden="true">
+                    <label htmlFor="quote-website">Website</label>
+                    <input
+                      type="text"
+                      id="quote-website"
+                      name="website"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                      tabIndex={-1}
+                      autoComplete="off"
+                    />
+                  </div>
+
                   <div>
                     <h3 className="font-display font-bold text-navy text-xl mb-5 pb-3 border-b border-steel/25">
                       Your Details
@@ -152,17 +263,28 @@ export default function Quote() {
                           Full Name *
                         </label>
                         <input
+                          ref={(el) => { fieldRefs.current.name = el }}
                           type="text"
                           id="q-name"
                           name="name"
                           value={formData.name}
                           onChange={handleChange}
+                          onBlur={handleBlur}
+                          disabled={isSubmitting}
+                          autoComplete="name"
                           required
                           minLength={2}
                           maxLength={120}
+                          aria-invalid={Boolean(fieldErrors.name)}
+                          aria-describedby={fieldErrors.name ? 'quote-name-error' : undefined}
                           placeholder="Your full name"
-                          className="w-full border border-steel/30 px-4 py-3 text-sm text-navy placeholder-steel/60 focus:outline-none focus:border-navy transition-colors"
+                          className="w-full border border-steel/30 px-4 py-3 text-sm text-navy placeholder-steel/60 focus:outline-none focus:border-navy transition-colors disabled:opacity-60"
                         />
+                        {fieldErrors.name && (
+                          <p id="quote-name-error" className="text-xs text-red-700 mt-1.5">
+                            {fieldErrors.name}
+                          </p>
+                        )}
                       </div>
                       <div>
                         <label htmlFor="q-org" className="block text-xs font-semibold text-navy uppercase tracking-widest mb-2">
@@ -174,9 +296,11 @@ export default function Quote() {
                           name="organisation"
                           value={formData.organisation}
                           onChange={handleChange}
+                          disabled={isSubmitting}
+                          autoComplete="organization"
                           maxLength={160}
                           placeholder="Company / Organisation name"
-                          className="w-full border border-steel/30 px-4 py-3 text-sm text-navy placeholder-steel/60 focus:outline-none focus:border-navy transition-colors"
+                          className="w-full border border-steel/30 px-4 py-3 text-sm text-navy placeholder-steel/60 focus:outline-none focus:border-navy transition-colors disabled:opacity-60"
                         />
                       </div>
                       <div>
@@ -184,32 +308,57 @@ export default function Quote() {
                           Phone Number *
                         </label>
                         <input
+                          ref={(el) => { fieldRefs.current.phone = el }}
                           type="tel"
                           id="q-phone"
                           name="phone"
                           value={formData.phone}
                           onChange={handleChange}
+                          onBlur={handleBlur}
+                          disabled={isSubmitting}
+                          autoComplete="tel"
+                          inputMode="tel"
                           required
                           maxLength={30}
+                          aria-invalid={Boolean(fieldErrors.phone)}
+                          aria-describedby={fieldErrors.phone ? 'quote-phone-error' : undefined}
                           placeholder="Your contact number"
-                          className="w-full border border-steel/30 px-4 py-3 text-sm text-navy placeholder-steel/60 focus:outline-none focus:border-navy transition-colors"
+                          className="w-full border border-steel/30 px-4 py-3 text-sm text-navy placeholder-steel/60 focus:outline-none focus:border-navy transition-colors disabled:opacity-60"
                         />
+                        {fieldErrors.phone && (
+                          <p id="quote-phone-error" className="text-xs text-red-700 mt-1.5">
+                            {fieldErrors.phone}
+                          </p>
+                        )}
                       </div>
                       <div>
                         <label htmlFor="q-email" className="block text-xs font-semibold text-navy uppercase tracking-widest mb-2">
                           Email Address *
                         </label>
                         <input
+                          ref={(el) => { fieldRefs.current.email = el }}
                           type="email"
                           id="q-email"
                           name="email"
                           value={formData.email}
                           onChange={handleChange}
+                          onBlur={handleBlur}
+                          disabled={isSubmitting}
+                          autoComplete="email"
+                          autoCapitalize="none"
+                          spellCheck={false}
                           required
                           maxLength={254}
+                          aria-invalid={Boolean(fieldErrors.email)}
+                          aria-describedby={fieldErrors.email ? 'quote-email-error' : undefined}
                           placeholder="your@email.com"
-                          className="w-full border border-steel/30 px-4 py-3 text-sm text-navy placeholder-steel/60 focus:outline-none focus:border-navy transition-colors"
+                          className="w-full border border-steel/30 px-4 py-3 text-sm text-navy placeholder-steel/60 focus:outline-none focus:border-navy transition-colors disabled:opacity-60"
                         />
+                        {fieldErrors.email && (
+                          <p id="quote-email-error" className="text-xs text-red-700 mt-1.5">
+                            {fieldErrors.email}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -236,6 +385,7 @@ export default function Quote() {
                               value={label}
                               checked={isChecked}
                               onChange={handleChange}
+                              disabled={isSubmitting}
                               className="sr-only"
                             />
                             <Icon size={21} className={isChecked ? 'text-gold' : 'text-navy'} />
@@ -261,9 +411,10 @@ export default function Quote() {
                           name="location"
                           value={formData.location}
                           onChange={handleChange}
+                          disabled={isSubmitting}
                           maxLength={200}
                           placeholder="City, District, State"
-                          className="w-full border border-steel/30 px-4 py-3 text-sm text-navy placeholder-steel/60 focus:outline-none focus:border-navy transition-colors"
+                          className="w-full border border-steel/30 px-4 py-3 text-sm text-navy placeholder-steel/60 focus:outline-none focus:border-navy transition-colors disabled:opacity-60"
                         />
                       </div>
                       <div>
@@ -271,24 +422,47 @@ export default function Quote() {
                           Project Description *
                         </label>
                         <textarea
+                          ref={(el) => { fieldRefs.current.description = el }}
                           id="q-desc"
                           name="description"
                           value={formData.description}
                           onChange={handleChange}
+                          onBlur={handleBlur}
+                          disabled={isSubmitting}
                           required
                           minLength={10}
                           maxLength={4000}
                           rows={5}
+                          aria-invalid={Boolean(fieldErrors.description)}
+                          aria-describedby={fieldErrors.description ? 'quote-desc-error' : undefined}
                           placeholder="Describe the project scope, requirements, timeline, and any other relevant details..."
-                          className="w-full border border-steel/30 px-4 py-3 text-sm text-navy placeholder-steel/60 focus:outline-none focus:border-navy transition-colors resize-none"
+                          className="w-full border border-steel/30 px-4 py-3 text-sm text-navy placeholder-steel/60 focus:outline-none focus:border-navy transition-colors resize-y disabled:opacity-60"
                         />
+                        {fieldErrors.description && (
+                          <p id="quote-desc-error" className="text-xs text-red-700 mt-1.5">
+                            {fieldErrors.description}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
 
-                  <button type="submit" className="btn-primary w-full justify-center">
-                    Prepare Quotation Enquiry
-                    <ArrowRight size={14} />
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="btn-primary w-full justify-center disabled:opacity-70 disabled:cursor-not-allowed"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 size={15} className="animate-spin" />
+                        <span>Sending Quotation Enquiry...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Submit Quotation Enquiry</span>
+                        <ArrowRight size={14} />
+                      </>
+                    )}
                   </button>
 
                   <p className="text-xs text-steel text-center">

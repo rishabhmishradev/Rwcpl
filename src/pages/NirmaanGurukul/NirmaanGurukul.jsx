@@ -17,6 +17,7 @@ import {
 import { motion } from 'framer-motion'
 import ScrollReveal, { revealVariants } from '../../components/common/ScrollReveal'
 import { loadRazorpayCheckout } from '../../utils/razorpayLoader'
+import { EMAIL_INPUT_RE, focusFirstInvalidField } from '../../utils/enquiryClient'
 import {
   GURUKUL_CHALLENGES_SECTION,
   GURUKUL_FAQS,
@@ -45,20 +46,33 @@ const INITIAL_BOOKING = {
   preferredTiming: '',
 }
 
+const BOOKING_FIELDS_ORDER = ['fullName', 'mobile', 'email', 'cityDistrict']
+
+function validateBookingField(field, value) {
+  const trimmed = String(value || '').trim()
+  switch (field) {
+    case 'fullName':
+      return trimmed.length < 2 ? 'Please enter your full name.' : ''
+    case 'mobile': {
+      const digits = trimmed.replace(/\D/g, '')
+      return digits.length < 10 || digits.length > 13
+        ? 'Please enter a valid 10-digit mobile number.'
+        : ''
+    }
+    case 'email':
+      return !EMAIL_INPUT_RE.test(trimmed) ? 'Please enter a valid email address.' : ''
+    case 'cityDistrict':
+      return trimmed.length < 2 ? 'Please enter your city or district.' : ''
+    default:
+      return ''
+  }
+}
+
 function validateBookingForm(values) {
   const errors = {}
-  if (!values.fullName.trim() || values.fullName.trim().length < 2) {
-    errors.fullName = 'Please enter your full name.'
-  }
-  const digits = values.mobile.replace(/\D/g, '')
-  if (digits.length < 10 || digits.length > 13) {
-    errors.mobile = 'Please enter a valid 10-digit mobile number.'
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(values.email.trim())) {
-    errors.email = 'Please enter a valid email address.'
-  }
-  if (!values.cityDistrict.trim() || values.cityDistrict.trim().length < 2) {
-    errors.cityDistrict = 'Please enter your city or district.'
+  for (const field of BOOKING_FIELDS_ORDER) {
+    const err = validateBookingField(field, values[field])
+    if (err) errors[field] = err
   }
   return errors
 }
@@ -72,6 +86,7 @@ function scrollToSection(sectionId) {
 
 export default function NirmaanGurukul() {
   const [formData, setFormData] = useState(INITIAL_BOOKING)
+  const [honeypot, setHoneypot] = useState('')
   const [errors, setErrors] = useState({})
   const [isProcessing, setIsProcessing] = useState(false)
   const [processingLabel, setProcessingLabel] = useState('')
@@ -80,11 +95,13 @@ export default function NirmaanGurukul() {
   const [openFaqIndex, setOpenFaqIndex] = useState(0)
 
   const inFlightRef = useRef(false)
+  const formLoadedAtRef = useRef(Date.now())
+  const fieldRefs = useRef({})
 
   const handleChange = (e) => {
     const { name, value } = e.target
     setFormData((prev) => ({ ...prev, [name]: value }))
-    if (errors[name]) {
+    if (errors[name] && !validateBookingField(name, value)) {
       setErrors((prev) => {
         const next = { ...prev }
         delete next[name]
@@ -94,6 +111,18 @@ export default function NirmaanGurukul() {
     if (paymentAlert) {
       setPaymentAlert(null)
     }
+  }
+
+  const handleBlur = (e) => {
+    const { name, value } = e.target
+    const err = validateBookingField(name, value)
+    setErrors((prev) => {
+      if (err) return { ...prev, [name]: err }
+      if (!prev[name]) return prev
+      const next = { ...prev }
+      delete next[name]
+      return next
+    })
   }
 
   const notifyFailure = async ({ bookingReference, razorpayOrderId, razorpayPaymentId, reason }) => {
@@ -121,6 +150,7 @@ export default function NirmaanGurukul() {
     const validationErrors = validateBookingForm(formData)
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
+      focusFirstInvalidField(BOOKING_FIELDS_ORDER, validationErrors, fieldRefs)
       return
     }
 
@@ -143,6 +173,8 @@ export default function NirmaanGurukul() {
           cityDistrict: formData.cityDistrict.trim(),
           learningInterest: formData.learningInterest.trim(),
           preferredTiming: formData.preferredTiming.trim(),
+          website: honeypot,
+          formLoadedAt: formLoadedAtRef.current,
         }),
       })
 
@@ -208,6 +240,12 @@ export default function NirmaanGurukul() {
                 razorpay_order_id: razorpayResponse.razorpay_order_id,
                 razorpay_payment_id: razorpayResponse.razorpay_payment_id,
                 razorpay_signature: razorpayResponse.razorpay_signature,
+                fullName: formData.fullName.trim(),
+                mobile: formData.mobile.trim(),
+                email: formData.email.trim(),
+                cityDistrict: formData.cityDistrict.trim(),
+                learningInterest: formData.learningInterest.trim(),
+                preferredTiming: formData.preferredTiming.trim(),
               }),
             })
 
@@ -283,9 +321,11 @@ export default function NirmaanGurukul() {
 
   const handleBookAnother = () => {
     setFormData(INITIAL_BOOKING)
+    setHoneypot('')
     setErrors({})
     setPaymentAlert(null)
     setVerifiedBooking(null)
+    formLoadedAtRef.current = Date.now()
   }
 
   return (
@@ -676,6 +716,21 @@ export default function NirmaanGurukul() {
                     </div>
                   </dl>
 
+                  {verifiedBooking.emailNotification && (
+                    <div
+                      role="status"
+                      className={`p-3.5 mb-5 border-l-4 text-xs leading-relaxed ${
+                        verifiedBooking.emailNotification.delivered
+                          ? 'bg-emerald-50 border-emerald-700 text-emerald-900'
+                          : 'bg-[#F0ECE2] border-[#C49B50] text-[#0C1D33]'
+                      }`}
+                    >
+                      {verifiedBooking.emailNotification.delivered
+                        ? `Booking notification email delivered to the NIRMAAN GURUKUL coordination desk (${verifiedBooking.emailNotification.submissionDate || 'confirmed'}).`
+                        : `Payment verified, however automatic email notification could not be confirmed (${verifiedBooking.emailNotification.error || 'service unavailable'}). Please save your Booking Reference above.`}
+                    </div>
+                  )}
+
                   <p className="text-xs text-[#5A6776] italic mb-6">
                     {GURUKUL_INTRO_SESSION.disclosure}
                   </p>
@@ -731,25 +786,43 @@ export default function NirmaanGurukul() {
                     </div>
                   )}
 
+                  <div className="sr-only" aria-hidden="true">
+                    <label htmlFor="ng-website">Website</label>
+                    <input
+                      type="text"
+                      id="ng-website"
+                      name="website"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                      tabIndex={-1}
+                      autoComplete="off"
+                    />
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label htmlFor="ng-name" className="block text-xs font-semibold text-[#0C1D33] uppercase tracking-wider mb-2">
                         Full Name *
                       </label>
                       <input
+                        ref={(el) => { fieldRefs.current.fullName = el }}
                         type="text"
                         id="ng-name"
                         name="fullName"
                         value={formData.fullName}
                         onChange={handleChange}
+                        onBlur={handleBlur}
                         disabled={isProcessing}
+                        autoComplete="name"
                         required
                         maxLength={120}
+                        aria-invalid={Boolean(errors.fullName)}
+                        aria-describedby={errors.fullName ? 'ng-name-error' : undefined}
                         placeholder="Enter your full name"
                         className="ng-input disabled:opacity-60"
                       />
                       {errors.fullName && (
-                        <p className="text-xs text-red-700 mt-1.5">{errors.fullName}</p>
+                        <p id="ng-name-error" className="text-xs text-red-700 mt-1.5">{errors.fullName}</p>
                       )}
                     </div>
 
@@ -758,19 +831,25 @@ export default function NirmaanGurukul() {
                         Mobile Number *
                       </label>
                       <input
+                        ref={(el) => { fieldRefs.current.mobile = el }}
                         type="tel"
                         id="ng-mobile"
                         name="mobile"
                         value={formData.mobile}
                         onChange={handleChange}
+                        onBlur={handleBlur}
                         disabled={isProcessing}
+                        autoComplete="tel"
+                        inputMode="tel"
                         required
                         maxLength={20}
+                        aria-invalid={Boolean(errors.mobile)}
+                        aria-describedby={errors.mobile ? 'ng-mobile-error' : undefined}
                         placeholder="Your 10-digit mobile number"
                         className="ng-input disabled:opacity-60"
                       />
                       {errors.mobile && (
-                        <p className="text-xs text-red-700 mt-1.5">{errors.mobile}</p>
+                        <p id="ng-mobile-error" className="text-xs text-red-700 mt-1.5">{errors.mobile}</p>
                       )}
                     </div>
                   </div>
@@ -781,19 +860,26 @@ export default function NirmaanGurukul() {
                         Email Address *
                       </label>
                       <input
+                        ref={(el) => { fieldRefs.current.email = el }}
                         type="email"
                         id="ng-email"
                         name="email"
                         value={formData.email}
                         onChange={handleChange}
+                        onBlur={handleBlur}
                         disabled={isProcessing}
+                        autoComplete="email"
+                        autoCapitalize="none"
+                        spellCheck={false}
                         required
                         maxLength={160}
+                        aria-invalid={Boolean(errors.email)}
+                        aria-describedby={errors.email ? 'ng-email-error' : undefined}
                         placeholder="your@email.com"
                         className="ng-input disabled:opacity-60"
                       />
                       {errors.email && (
-                        <p className="text-xs text-red-700 mt-1.5">{errors.email}</p>
+                        <p id="ng-email-error" className="text-xs text-red-700 mt-1.5">{errors.email}</p>
                       )}
                     </div>
 
@@ -802,19 +888,23 @@ export default function NirmaanGurukul() {
                         City / District *
                       </label>
                       <input
+                        ref={(el) => { fieldRefs.current.cityDistrict = el }}
                         type="text"
                         id="ng-city"
                         name="cityDistrict"
                         value={formData.cityDistrict}
                         onChange={handleChange}
+                        onBlur={handleBlur}
                         disabled={isProcessing}
                         required
                         maxLength={120}
+                        aria-invalid={Boolean(errors.cityDistrict)}
+                        aria-describedby={errors.cityDistrict ? 'ng-city-error' : undefined}
                         placeholder="e.g., Ranchi, Hazaribagh"
                         className="ng-input disabled:opacity-60"
                       />
                       {errors.cityDistrict && (
-                        <p className="text-xs text-red-700 mt-1.5">{errors.cityDistrict}</p>
+                        <p id="ng-city-error" className="text-xs text-red-700 mt-1.5">{errors.cityDistrict}</p>
                       )}
                     </div>
                   </div>

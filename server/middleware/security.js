@@ -89,3 +89,15 @@ export function buildWebhookRateLimiter({ windowMs = 5 * 60 * 1000, max = 120 } 
     },
   })
 }
+
+export function buildEnquiryRateLimiter({ windowMs = 15 * 60 * 1000, max = 15 } = {}) {
+  return rateLimit({
+    windowMs,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      error: 'Too many enquiry submissions from this IP. Please try again in a few minutes.',
+    },
+  })
+}

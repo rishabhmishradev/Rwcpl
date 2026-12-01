@@ -76,6 +76,7 @@ async function startTestServer({
     razorpayKeyId: withKeys ? TEST_KEY_ID : '',
     razorpayKeySecret: withKeys ? TEST_KEY_SECRET : '',
     razorpayWebhookSecret: withKeys ? TEST_WEBHOOK_SECRET : '',
+    googleScriptUrl: '',
     frontendOrigin: 'http://localhost:5173',
   })
 

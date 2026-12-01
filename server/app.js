@@ -2,14 +2,17 @@ import express from 'express'
 import { loadConfig } from './config/env.js'
 import { createBookingStore } from './services/bookingStore.js'
 import { createRazorpayClient } from './services/razorpayService.js'
+import { createGoogleScriptNotifier } from './services/googleScriptService.js'
 import {
   buildCorsMiddleware,
+  buildEnquiryRateLimiter,
   buildPaymentRateLimiter,
   buildSecurityHeadersMiddleware,
   buildWebhookRateLimiter,
   noStoreCacheMiddleware,
 } from './middleware/security.js'
 import { createPaymentRouter } from './routes/paymentRoutes.js'
+import { createEnquiryRouter } from './routes/enquiryRoutes.js'
 
 /**
  * Builds the Express application with injectable dependencies for deterministic testing.
@@ -21,8 +24,13 @@ export function createApp({
     keyId: config.razorpayKeyId,
     keySecret: config.razorpayKeySecret,
   }),
+  googleScriptNotifier = createGoogleScriptNotifier({
+    scriptUrl: config.googleScriptUrl,
+    recipientEmail: config.enquiryRecipientEmail,
+  }),
   paymentRateLimiter = buildPaymentRateLimiter(),
   webhookRateLimiter = buildWebhookRateLimiter(),
+  enquiryRateLimiter = buildEnquiryRateLimiter(),
   trustProxy = Boolean(process.env.VERCEL),
 } = {}) {
   const app = express()
@@ -48,6 +56,15 @@ export function createApp({
       bookingStore,
       paymentRateLimiter,
       webhookRateLimiter,
+      googleScriptNotifier,
+    })
+  )
+
+  app.use(
+    '/api',
+    createEnquiryRouter({
+      googleScriptNotifier,
+      enquiryRateLimiter,
     })
   )
 

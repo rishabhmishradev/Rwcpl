@@ -3,13 +3,70 @@ import { SESSION_AMOUNT_PAISE, SESSION_CURRENCY } from '../config/env.js'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const SAFE_ID_RE = /^[A-Za-z0-9_-]{4,80}$/
 const SIGNATURE_HEX_RE = /^[a-f0-9]{64}$/i
+const URL_COUNT_RE = /https?:\/\/\S+/gi
+
+export const ALLOWED_PROJECT_TYPES = [
+  'Civil Construction',
+  'Road Construction',
+  'Bridge Construction',
+  'PCC Work',
+  'Construction Management',
+  'Architectural Planning',
+]
+
+export const ENQUIRY_FORM_TYPES = {
+  CONTACT: 'contact',
+  QUOTE: 'quote',
+  NIRMAAN_GURUKUL: 'nirmaan-gurukul',
+}
 
 /**
  * Strips control characters and trims strings cleanly to bounded length.
  */
 export function sanitizeString(value, maxLength = 200) {
   if (typeof value !== 'string') return ''
-  return value.replace(/[\u0000-\u001F\u007F<>]/g, '').trim().slice(0, maxLength)
+  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F<>]/g, '').trim().slice(0, maxLength)
+}
+
+/**
+ * Strips newlines and control characters for single-line fields and email headers.
+ */
+export function sanitizeSingleLine(value, maxLength = 200) {
+  if (typeof value !== 'string') return ''
+  return sanitizeString(value, maxLength).replace(/[\r\n]+/g, ' ').trim()
+}
+
+function countUrls(value) {
+  const matches = String(value || '').match(URL_COUNT_RE)
+  return matches ? matches.length : 0
+}
+
+/**
+ * Checks honeypot field, minimum human interaction time, and excessive link spam.
+ */
+export function validateSpamGuards(body, textFieldsToCheck = []) {
+  const honeypot = sanitizeSingleLine(
+    body?.website ?? body?.companyWebsite ?? body?._hp ?? '',
+    200
+  )
+  if (honeypot.length > 0) {
+    return { valid: false, error: 'Automated spam submission rejected.' }
+  }
+
+  if (body?.formLoadedAt !== undefined && body?.formLoadedAt !== null && body?.formLoadedAt !== '') {
+    const loadedAt = Number(body.formLoadedAt)
+    if (!Number.isFinite(loadedAt) || loadedAt <= 0 || Date.now() - loadedAt < 1200) {
+      return { valid: false, error: 'Please wait a moment before submitting the form.' }
+    }
+  }
+
+  for (const text of textFieldsToCheck) {
+    if (countUrls(text) > 3) {
+      return { valid: false, error: 'Too many links detected in enquiry message.' }
+    }
+  }
+
+  return { valid: true }
 }
 
 /**
@@ -31,16 +88,21 @@ export function validateBookingPayload(body) {
     return { valid: false, error: 'Unsupported payment currency.' }
   }
 
-  const fullName = sanitizeString(body.fullName, 120)
-  const rawMobile = sanitizeString(body.mobile, 20)
+  const fullName = sanitizeSingleLine(body.fullName, 120)
+  const rawMobile = sanitizeSingleLine(body.mobile, 20)
   const mobileDigits = rawMobile.replace(/\D/g, '')
-  const email = sanitizeString(body.email, 160).toLowerCase()
-  const cityDistrict = sanitizeString(body.cityDistrict, 120)
+  const email = sanitizeSingleLine(body.email, 254).toLowerCase()
+  const cityDistrict = sanitizeSingleLine(body.cityDistrict, 120)
   const learningInterest = sanitizeString(
     body.learningInterest ?? body.learningGoal ?? '',
     2000
   )
-  const preferredTiming = sanitizeString(body.preferredTiming ?? '', 120)
+  const preferredTiming = sanitizeSingleLine(body.preferredTiming ?? '', 120)
+
+  const spamCheck = validateSpamGuards(body, [learningInterest])
+  if (!spamCheck.valid) {
+    return spamCheck
+  }
 
   if (fullName.length < 2) {
     return { valid: false, error: 'Please provide a valid full name.' }
@@ -131,4 +193,124 @@ export function maskMobile(mobile) {
   const digits = String(mobile || '').replace(/\D/g, '')
   if (digits.length < 4) return '******'
   return `******${digits.slice(-4)}`
+}
+
+/**
+ * Validates and sanitizes Contact Us, Get a Quote, and NIRMAAN GURUKUL enquiry payloads.
+ */
+export function validateEnquiryPayload(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { valid: false, error: 'Invalid enquiry payload.' }
+  }
+
+  const formType = sanitizeSingleLine(body.formType, 40).toLowerCase()
+
+  if (formType === ENQUIRY_FORM_TYPES.CONTACT) {
+    const name = sanitizeSingleLine(body.name, 120)
+    const phone = sanitizeSingleLine(body.phone ?? '', 30)
+    const phoneDigits = phone.replace(/\D/g, '')
+    const email = sanitizeSingleLine(body.email, 254).toLowerCase()
+    const subject = sanitizeSingleLine(body.subject, 200)
+    const message = sanitizeString(body.message, 4000)
+
+    const spamCheck = validateSpamGuards(body, [subject, message])
+    if (!spamCheck.valid) return spamCheck
+
+    if (name.length < 2) return { valid: false, error: 'Please provide your full name.' }
+    if (phone && (phoneDigits.length < 7 || phoneDigits.length > 15)) {
+      return { valid: false, error: 'Please provide a valid phone number.' }
+    }
+    if (!EMAIL_RE.test(email)) return { valid: false, error: 'Please provide a valid email address.' }
+    if (subject.length < 2) return { valid: false, error: 'Please enter a valid enquiry subject.' }
+    if (message.length < 10) return { valid: false, error: 'Please enter a message of at least 10 characters.' }
+
+    return {
+      valid: true,
+      data: {
+        formType,
+        formName: 'Contact Us',
+        fields: {
+          name,
+          phone: phone || 'Not provided',
+          email,
+          subject,
+          message,
+        },
+      },
+    }
+  }
+
+  if (formType === ENQUIRY_FORM_TYPES.QUOTE) {
+    const name = sanitizeSingleLine(body.name, 120)
+    const organisation = sanitizeSingleLine(body.organisation ?? '', 160)
+    const phone = sanitizeSingleLine(body.phone, 30)
+    const phoneDigits = phone.replace(/\D/g, '')
+    const email = sanitizeSingleLine(body.email, 254).toLowerCase()
+    const projectType = sanitizeSingleLine(body.projectType, 80)
+    const location = sanitizeSingleLine(body.location ?? '', 200)
+    const description = sanitizeString(body.description, 4000)
+
+    const spamCheck = validateSpamGuards(body, [description])
+    if (!spamCheck.valid) return spamCheck
+
+    if (name.length < 2) return { valid: false, error: 'Please provide your full name.' }
+    if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      return { valid: false, error: 'Please provide a valid phone number.' }
+    }
+    if (!EMAIL_RE.test(email)) return { valid: false, error: 'Please provide a valid email address.' }
+    if (!ALLOWED_PROJECT_TYPES.includes(projectType)) {
+      return { valid: false, error: 'Please select a valid service area.' }
+    }
+    if (description.length < 10) {
+      return { valid: false, error: 'Please describe your project requirements (minimum 10 characters).' }
+    }
+
+    return {
+      valid: true,
+      data: {
+        formType,
+        formName: 'Get a Quote',
+        fields: {
+          name,
+          organisation: organisation || 'Not provided',
+          phone,
+          email,
+          projectType,
+          location: location || 'Not provided',
+          description,
+        },
+      },
+    }
+  }
+
+  if (formType === ENQUIRY_FORM_TYPES.NIRMAAN_GURUKUL) {
+    const bookingCheck = validateBookingPayload({
+      fullName: body.fullName ?? body.name,
+      mobile: body.mobile ?? body.phone,
+      email: body.email,
+      cityDistrict: body.cityDistrict,
+      learningInterest: body.learningInterest ?? body.learningGoal ?? '',
+      preferredTiming: body.preferredTiming ?? '',
+      website: body.website,
+      companyWebsite: body.companyWebsite,
+      _hp: body._hp,
+      formLoadedAt: body.formLoadedAt,
+    })
+
+    if (!bookingCheck.valid) return bookingCheck
+
+    return {
+      valid: true,
+      data: {
+        formType,
+        formName: 'NIRMAAN GURUKUL Session Booking Enquiry',
+        fields: {
+          ...bookingCheck.data,
+          paymentStatus: 'Enquiry Only (Payment Not Verified)',
+        },
+      },
+    }
+  }
+
+  return { valid: false, error: 'Unsupported enquiry form type.' }
 }
