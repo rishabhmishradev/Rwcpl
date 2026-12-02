@@ -3,6 +3,7 @@ import { loadConfig } from './config/env.js'
 import { createBookingStore } from './services/bookingStore.js'
 import { createRazorpayClient } from './services/razorpayService.js'
 import { createGoogleScriptNotifier } from './services/googleScriptService.js'
+import { createReceiptCoordinator } from './services/receiptCoordinator.js'
 import {
   buildCorsMiddleware,
   buildEnquiryRateLimiter,
@@ -13,20 +14,26 @@ import {
 } from './middleware/security.js'
 import { createPaymentRouter } from './routes/paymentRoutes.js'
 import { createEnquiryRouter } from './routes/enquiryRoutes.js'
+import { createAdminRouter } from './routes/adminRoutes.js'
 
 /**
  * Builds the Express application with injectable dependencies for deterministic testing.
  */
 export function createApp({
   config = loadConfig(),
-  bookingStore = createBookingStore(),
+  bookingStore = createBookingStore({ persistPath: config.bookingStorePath }),
   razorpayClient = createRazorpayClient({
     keyId: config.razorpayKeyId,
     keySecret: config.razorpayKeySecret,
   }),
   googleScriptNotifier = createGoogleScriptNotifier({
     scriptUrl: config.googleScriptUrl,
+    sharedSecret: config.googleScriptSecret,
     recipientEmail: config.enquiryRecipientEmail,
+  }),
+  receiptCoordinator = createReceiptCoordinator({
+    bookingStore,
+    googleScriptNotifier,
   }),
   paymentRateLimiter = buildPaymentRateLimiter(),
   webhookRateLimiter = buildWebhookRateLimiter(),
@@ -57,6 +64,7 @@ export function createApp({
       paymentRateLimiter,
       webhookRateLimiter,
       googleScriptNotifier,
+      receiptCoordinator,
     })
   )
 
@@ -65,6 +73,16 @@ export function createApp({
     createEnquiryRouter({
       googleScriptNotifier,
       enquiryRateLimiter,
+    })
+  )
+
+  app.use(
+    '/api',
+    createAdminRouter({
+      config,
+      bookingStore,
+      receiptCoordinator,
+      paymentRateLimiter,
     })
   )
 

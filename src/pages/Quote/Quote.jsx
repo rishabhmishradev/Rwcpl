@@ -241,15 +241,17 @@ export default function Quote() {
                   )}
 
                   <div className="sr-only" aria-hidden="true">
-                    <label htmlFor="quote-website">Website</label>
+                    <label htmlFor="rw-quote-hp">Leave this field empty</label>
                     <input
                       type="text"
-                      id="quote-website"
-                      name="website"
+                      id="rw-quote-hp"
+                      name="rw_hp_code"
                       value={honeypot}
                       onChange={(e) => setHoneypot(e.target.value)}
                       tabIndex={-1}
-                      autoComplete="off"
+                      autoComplete="new-password"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
                     />
                   </div>
 

@@ -77,6 +77,8 @@ async function startTestServer({
     razorpayKeySecret: withKeys ? TEST_KEY_SECRET : '',
     razorpayWebhookSecret: withKeys ? TEST_WEBHOOK_SECRET : '',
     googleScriptUrl: '',
+    googleScriptSecret: '',
+    bookingStorePath: null,
     frontendOrigin: 'http://localhost:5173',
   })
 

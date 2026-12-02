@@ -23,11 +23,31 @@ export function loadConfig(overrides = {}) {
     process.env.GOOGLE_SCRIPT_URL ??
     ''
   ).trim()
+  const googleScriptSecret = (
+    overrides.googleScriptSecret ??
+    process.env.GOOGLE_SCRIPT_SECRET ??
+    ''
+  ).trim()
+  const adminApiKey = (
+    overrides.adminApiKey ??
+    process.env.ADMIN_API_KEY ??
+    ''
+  ).trim()
   const enquiryRecipientEmail = (
     overrides.enquiryRecipientEmail ??
     process.env.ENQUIRY_RECIPIENT_EMAIL ??
     DEFAULT_ENQUIRY_RECIPIENT
   ).trim()
+
+  const defaultStorePath = process.env.VERCEL
+    ? null
+    : path.resolve(__dirname, '../../server/data/bookings.json')
+  const bookingStorePath =
+    overrides.bookingStorePath !== undefined
+      ? overrides.bookingStorePath
+      : process.env.BOOKING_STORE_PATH !== undefined
+        ? process.env.BOOKING_STORE_PATH.trim() || null
+        : defaultStorePath
 
   const parsedPort = Number(
     overrides.port ?? process.env.PAYMENT_SERVER_PORT ?? 5001
@@ -45,7 +65,10 @@ export function loadConfig(overrides = {}) {
     razorpayKeySecret: keySecret,
     razorpayWebhookSecret: webhookSecret,
     googleScriptUrl,
+    googleScriptSecret,
+    adminApiKey,
     enquiryRecipientEmail,
+    bookingStorePath,
     port,
     host: '127.0.0.1',
     frontendOrigin,

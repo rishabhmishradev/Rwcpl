@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test:payment": "node --test tests/payment.test.js",
     "test:enquiry": "node --test tests/enquiry.test.js",
-    "test": "node --test tests/payment.test.js tests/enquiry.test.js"
+    "test:receipt": "node --test tests/receipt.test.js",
+    "test": "node --test tests/payment.test.js tests/enquiry.test.js tests/receipt.test.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
@@ -20,6 +21,7 @@
     "framer-motion": "^11.3.19",
     "helmet": "^8.3.0",
     "lucide-react": "^0.400.0",
+    "pdf-lib": "^1.17.1",
     "razorpay": "^2.9.8",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

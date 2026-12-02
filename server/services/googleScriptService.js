@@ -44,7 +44,8 @@ function formatSubmissionDate(isoTimestamp) {
 }
 
 /**
- * Builds the standardized payload sent to Google Apps Script Web App for rwcpl.finance@gmail.com.
+ * Builds a clean, human-readable flat payload sent to Google Apps Script for rwcpl.finance@gmail.com.
+ * Uses plain readable top-level keys (no nested objects or redundant technical metadata).
  */
 export function buildEnquiryNotificationPayload({
   formType,
@@ -56,44 +57,81 @@ export function buildEnquiryNotificationPayload({
   const safeFields = redactSensitiveFields(fields)
   const submissionDate = `${formatSubmissionDate(submittedAt)} IST`
   const senderName = safeFields.fullName || safeFields.name || 'Website Visitor'
-  const senderEmail = safeFields.email || ''
-  const senderPhone = safeFields.mobile || safeFields.phone || ''
+  const senderEmail = safeFields.email || 'Not provided'
+  const senderPhone = safeFields.mobile || safeFields.phone || 'Not provided'
+  const paymentStatus = safeFields.paymentStatus || 'Enquiry Only (No Payment)'
 
   const detailSubject =
     safeFields.subject ||
     safeFields.projectType ||
+    (safeFields.receiptNumber ? `Receipt ${safeFields.receiptNumber}` : null) ||
     (safeFields.bookingReference ? `Booking ${safeFields.bookingReference}` : senderName)
 
   const subject = `[${formName}] ${detailSubject} — ${senderName}`
-  const summaryLines = [
-    `Form: ${formName}`,
-    `Submission Date: ${submissionDate}`,
-    `Submission Timestamp (UTC): ${submittedAt}`,
-    `Recipient: ${recipientEmail}`,
-    '---',
-    ...Object.entries(safeFields).map(([key, value]) => `${key}: ${String(value)}`),
-  ]
+  const detailsText =
+    safeFields.message || safeFields.description || safeFields.learningInterest || ''
 
   return {
-    recipientEmail,
-    to: recipientEmail,
-    formType,
-    formName,
-    submittedAt,
-    submissionDate,
-    submittedDateIST: submissionDate,
     subject,
-    name: senderName,
-    email: senderEmail,
-    phone: senderPhone,
-    message:
-      safeFields.message ||
-      safeFields.description ||
-      safeFields.learningInterest ||
-      safeFields.subject ||
-      '',
-    fields: safeFields,
-    summaryText: summaryLines.join('\n'),
+    Form: formName,
+    Name: senderName,
+    'Payment Status': paymentStatus,
+    ...(safeFields.receiptNumber ? { 'Receipt Number': safeFields.receiptNumber } : {}),
+    ...(safeFields.bookingReference ? { 'Booking Reference': safeFields.bookingReference } : {}),
+    ...(safeFields.razorpayPaymentId ? { 'Razorpay Payment ID': safeFields.razorpayPaymentId } : {}),
+    ...(safeFields.razorpayOrderId ? { 'Razorpay Order ID': safeFields.razorpayOrderId } : {}),
+    'Mobile / Phone': senderPhone,
+    Email: senderEmail,
+    ...(safeFields.organisation ? { Organisation: safeFields.organisation } : {}),
+    ...(safeFields.projectType ? { 'Service Area': safeFields.projectType } : {}),
+    ...(safeFields.location ? { 'Project Location': safeFields.location } : {}),
+    ...(safeFields.cityDistrict ? { 'City / District': safeFields.cityDistrict } : {}),
+    ...(safeFields.subject ? { Subject: safeFields.subject } : {}),
+    ...(safeFields.preferredTiming ? { 'Preferred Timing': safeFields.preferredTiming } : {}),
+    ...(detailsText ? { 'Message / Details': detailsText } : {}),
+    Date: submissionDate,
+    // Keep non-enumerable or omitted metadata cleanly? Avoid extra top-level keys so Apps Script loops stay neat
+  }
+}
+
+/**
+ * Builds verified customer payment receipt email payload with Base64 PDF attachment.
+ * Never includes Razorpay secrets, signatures, or unverified payment fields.
+ */
+export function buildCustomerReceiptEmailPayload({
+  booking,
+  pdfBase64,
+  pdfFilename,
+  sharedSecret = '',
+}) {
+  const customerName = String(booking?.fullName || 'Participant').trim() || 'Participant'
+  const customerEmail = String(booking?.email || '').trim().toLowerCase()
+  const subject = 'Your NIRMAAN GURUKUL Payment Receipt – ₹99'
+  const body = [
+    `Dear ${customerName},`,
+    '',
+    'Thank you for registering for the NIRMAAN GURUKUL Introductory Learning Session.',
+    '',
+    'We have successfully received your payment of ₹99.',
+    '',
+    'Please find your payment receipt attached to this email.',
+    'Our team will share the session scheduling details separately.',
+    '',
+    'Thank you,',
+    'NIRMAAN GURUKUL',
+  ].join('\n')
+
+  return {
+    action: 'payment_receipt',
+    sharedSecret,
+    recipientEmail: customerEmail,
+    to: customerEmail,
+    subject,
+    body,
+    pdfFilename,
+    pdfBase64,
+    receiptNumber: booking.receiptNumber,
+    bookingReference: booking.bookingReference,
   }
 }
 
@@ -201,8 +239,8 @@ export async function sendGoogleScriptNotification({
       ok: true,
       configured: true,
       status: response.status,
-      submittedAt: payload.submittedAt,
-      submissionDate: payload.submissionDate,
+      submittedAt: payload.submittedAt || new Date().toISOString(),
+      submissionDate: payload.Date || payload.submissionDate || '',
       scriptResponse: parsedJson ?? rawText.slice(0, 160),
     }
   } catch (err) {
@@ -221,16 +259,19 @@ export async function sendGoogleScriptNotification({
 }
 
 /**
- * Factory producing an injectable enquiry notification service bound to backend config.
+ * Factory producing an injectable enquiry + customer receipt PDF email service bound to backend config.
  */
 export function createGoogleScriptNotifier({
   scriptUrl,
+  sharedSecret = '',
   recipientEmail = DEFAULT_ENQUIRY_RECIPIENT,
   fetchImpl = globalThis.fetch,
   timeoutMs = 15000,
 } = {}) {
   return {
     isConfigured: () => isValidGoogleScriptUrl(scriptUrl),
+    isReceiptEmailConfigured: () =>
+      isValidGoogleScriptUrl(scriptUrl) && Boolean(String(sharedSecret || '').trim()),
     getRecipientEmail: () => recipientEmail,
     async notify({ formType, formName, fields }) {
       const payload = buildEnquiryNotificationPayload({
@@ -238,6 +279,56 @@ export function createGoogleScriptNotifier({
         formName,
         recipientEmail,
         fields,
+      })
+      return sendGoogleScriptNotification({
+        scriptUrl,
+        payload,
+        fetchImpl,
+        timeoutMs,
+      })
+    },
+    async sendCustomerReceipt({ booking, pdfBase64, pdfFilename }) {
+      if (!isValidGoogleScriptUrl(scriptUrl)) {
+        return {
+          ok: false,
+          configured: false,
+          error: 'Google Apps Script URL is not configured on the server.',
+        }
+      }
+      if (!String(sharedSecret || '').trim()) {
+        return {
+          ok: false,
+          configured: false,
+          error: 'GOOGLE_SCRIPT_SECRET is not configured on the server.',
+        }
+      }
+      if (!booking || booking.paymentStatus !== 'Paid' || !booking.receiptNumber) {
+        return {
+          ok: false,
+          configured: true,
+          error: 'Cannot email a receipt for an unverified or unpaid booking.',
+        }
+      }
+      if (!booking.email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(booking.email)) {
+        return {
+          ok: false,
+          configured: true,
+          error: 'Verified customer email address is missing or invalid.',
+        }
+      }
+      if (!pdfBase64 || !pdfFilename) {
+        return {
+          ok: false,
+          configured: true,
+          error: 'Generated receipt PDF content is missing.',
+        }
+      }
+
+      const payload = buildCustomerReceiptEmailPayload({
+        booking,
+        pdfBase64,
+        pdfFilename,
+        sharedSecret,
       })
       return sendGoogleScriptNotification({
         scriptUrl,

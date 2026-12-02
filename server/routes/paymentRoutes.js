@@ -17,8 +17,10 @@ import {
   validateVerificationPayload,
 } from '../utils/validation.js'
 
+import { createReceiptCoordinator } from '../services/receiptCoordinator.js'
+
 /**
- * Builds Razorpay checkout, verification, failure tracking, and webhook endpoints.
+ * Builds Razorpay checkout, verification, receipt PDF/email delivery, failure tracking, and webhook endpoints.
  */
 export function createPaymentRouter({
   config,
@@ -27,6 +29,7 @@ export function createPaymentRouter({
   paymentRateLimiter,
   webhookRateLimiter,
   googleScriptNotifier = null,
+  receiptCoordinator = createReceiptCoordinator({ bookingStore, googleScriptNotifier }),
 }) {
   const router = express.Router()
 
@@ -36,7 +39,9 @@ export function createPaymentRouter({
       razorpayConfigured: Boolean(config.razorpayKeyId && config.razorpayKeySecret && razorpayClient),
       webhookConfigured: Boolean(config.razorpayWebhookSecret),
       enquiryEmailConfigured: Boolean(googleScriptNotifier?.isConfigured?.()),
-      persistentDatabaseConfigured: false,
+      receiptEmailConfigured: Boolean(googleScriptNotifier?.isReceiptEmailConfigured?.()),
+      adminConfigured: Boolean(config.adminApiKey),
+      persistentDatabaseConfigured: Boolean(config.bookingStorePath),
     })
   })
 
@@ -142,19 +147,33 @@ export function createPaymentRouter({
         })
       }
 
-      // Return idempotently if already verified cleanly with the same payment ID
+      // Return idempotently if already verified cleanly with the same payment ID (no duplicate receipt)
       if (booking.paymentStatus === 'Paid') {
         if (booking.razorpayPaymentId === razorpayPaymentId) {
+          const settled = await receiptCoordinator.finalizeVerifiedPayment({
+            bookingReference: booking.bookingReference,
+            razorpayOrderId: booking.razorpayOrderId,
+            razorpayPaymentId: booking.razorpayPaymentId,
+            amount: booking.amount,
+            currency: booking.currency,
+          })
           return res.json({
             verified: true,
-            bookingReference: booking.bookingReference,
-            paymentId: booking.razorpayPaymentId,
-            orderId: booking.razorpayOrderId,
-            amount: booking.amount,
+            duplicate: true,
+            bookingReference: settled.booking.bookingReference,
+            paymentId: settled.booking.razorpayPaymentId,
+            orderId: settled.booking.razorpayOrderId,
+            amount: settled.booking.amount,
             amountInr: SESSION_FEE_INR,
-            currency: booking.currency,
+            currency: settled.booking.currency,
             paymentStatus: 'Paid',
-            verifiedAt: booking.verifiedAt,
+            verifiedAt: settled.booking.verifiedAt,
+            paymentDate: settled.booking.paymentDate || settled.booking.verifiedAt,
+            receiptNumber: settled.booking.receiptNumber,
+            receiptGeneratedAt: settled.booking.receiptGeneratedAt,
+            receiptPdfFilename: settled.booking.receiptPdfFilename,
+            receiptEmailStatus: settled.booking.receiptEmailStatus,
+            emailNotification: settled.emailNotification,
           })
         }
         return res.status(409).json({
@@ -211,9 +230,10 @@ export function createPaymentRouter({
     }
 
     // Cross-check payment details with Razorpay Payments API when available
+    let paymentRecord = null
     if (razorpayClient?.payments?.fetch) {
       try {
-        const paymentRecord = await razorpayClient.payments.fetch(razorpayPaymentId)
+        paymentRecord = await razorpayClient.payments.fetch(razorpayPaymentId)
         if (
           paymentRecord &&
           (paymentRecord.order_id !== razorpayOrderId ||
@@ -234,86 +254,117 @@ export function createPaymentRouter({
       }
     }
 
-    const updated = booking
-      ? bookingStore.markBookingPaid({
-          bookingReference,
-          razorpayPaymentId,
-        })
-      : {
-          bookingReference,
-          razorpayPaymentId,
-          razorpayOrderId,
-          amount: SESSION_AMOUNT_PAISE,
-          currency: SESSION_CURRENCY,
-          paymentStatus: 'Paid',
-          verifiedAt: new Date().toISOString(),
-        }
-
-    // Dispatch verified session booking notification strictly AFTER cryptographic verification.
-    // Email notification outcome NEVER alters or overrides Razorpay verification status.
-    let emailNotification = {
-      delivered: false,
-      error: 'Email notification service is not configured on the server.',
+    const customerDetails = {
+      fullName: booking?.fullName || sanitizeSingleLine(req.body?.fullName || '', 120),
+      mobile: booking?.mobile || sanitizeSingleLine(req.body?.mobile || '', 20),
+      email: booking?.email || sanitizeSingleLine(req.body?.email || '', 254).toLowerCase(),
+      cityDistrict: booking?.cityDistrict || sanitizeSingleLine(req.body?.cityDistrict || '', 120),
+      learningInterest:
+        booking?.learningInterest || sanitizeString(req.body?.learningInterest || '', 2000),
+      preferredTiming:
+        booking?.preferredTiming || sanitizeSingleLine(req.body?.preferredTiming || '', 120),
     }
 
-    if (googleScriptNotifier?.isConfigured?.()) {
-      try {
-        const notifyFields = {
-          bookingReference: updated.bookingReference,
-          fullName: booking?.fullName || sanitizeSingleLine(req.body?.fullName || '', 120),
-          mobile: booking?.mobile || sanitizeSingleLine(req.body?.mobile || '', 20),
-          email: booking?.email || sanitizeSingleLine(req.body?.email || '', 254).toLowerCase(),
-          cityDistrict: booking?.cityDistrict || sanitizeSingleLine(req.body?.cityDistrict || '', 120),
-          learningInterest:
-            booking?.learningInterest || sanitizeString(req.body?.learningInterest || '', 2000),
-          preferredTiming:
-            booking?.preferredTiming || sanitizeSingleLine(req.body?.preferredTiming || '', 120),
-          amountInr: SESSION_FEE_INR,
-          currency: SESSION_CURRENCY,
-          paymentStatus: 'Paid (Verified via Razorpay HMAC)',
-          razorpayOrderId: updated.razorpayOrderId,
-          razorpayPaymentId: updated.razorpayPaymentId,
-        }
+    const paymentTimestamp = paymentRecord?.created_at
+      ? new Date(Number(paymentRecord.created_at) * 1000).toISOString()
+      : null
 
-        const notifyResult = await googleScriptNotifier.notify({
-          formType: 'nirmaan-gurukul',
-          formName: 'NIRMAAN GURUKUL Session Booking (₹99 Paid)',
-          fields: notifyFields,
-        })
+    const settled = await receiptCoordinator.finalizeVerifiedPayment({
+      bookingReference,
+      razorpayOrderId,
+      razorpayPaymentId,
+      amount: SESSION_AMOUNT_PAISE,
+      currency: SESSION_CURRENCY,
+      paymentTimestamp,
+      customerDetails,
+    })
 
-        emailNotification = notifyResult.ok
-          ? {
-              delivered: true,
-              submittedAt: notifyResult.submittedAt,
-              submissionDate: notifyResult.submissionDate,
-            }
-          : {
-              delivered: false,
-              error:
-                notifyResult.error ||
-                'Payment verified, but booking email notification could not be confirmed.',
-            }
-      } catch {
-        emailNotification = {
-          delivered: false,
-          error: 'Payment verified, but booking email notification encountered an error.',
-        }
-      }
+    if (settled.conflict) {
+      return res.status(409).json({
+        error: 'This booking has already been settled with another payment.',
+      })
     }
 
     return res.json({
       verified: true,
-      bookingReference: updated.bookingReference,
-      paymentId: updated.razorpayPaymentId,
-      orderId: updated.razorpayOrderId,
-      amount: updated.amount,
+      bookingReference: settled.booking.bookingReference,
+      paymentId: settled.booking.razorpayPaymentId,
+      orderId: settled.booking.razorpayOrderId,
+      amount: settled.booking.amount,
       amountInr: SESSION_FEE_INR,
-      currency: updated.currency,
-      paymentStatus: updated.paymentStatus,
-      verifiedAt: updated.verifiedAt,
-      emailNotification,
-      persistentStorageNotice:
-        'Verified via Razorpay signature check in current server session (attach PostgreSQL/MongoDB for permanent database storage).',
+      currency: settled.booking.currency,
+      paymentStatus: settled.booking.paymentStatus,
+      verifiedAt: settled.booking.verifiedAt,
+      paymentDate: settled.booking.paymentDate || settled.booking.verifiedAt,
+      receiptNumber: settled.booking.receiptNumber,
+      receiptGeneratedAt: settled.booking.receiptGeneratedAt,
+      receiptPdfFilename: settled.booking.receiptPdfFilename,
+      receiptEmailStatus: settled.booking.receiptEmailStatus,
+      emailNotification: settled.emailNotification,
+      persistentStorageNotice: config.bookingStorePath
+        ? 'Verified via Razorpay signature check and persisted locally (attach PostgreSQL/MongoDB for multi-region cloud persistence).'
+        : 'Verified via Razorpay signature check in current server session (attach PostgreSQL/MongoDB for permanent cloud storage).',
+    })
+  })
+
+  // Allows verified Paid booking holders to download their A4 receipt PDF cleanly
+  router.post('/receipt-pdf', paymentRateLimiter, async (req, res) => {
+    const bookingReference = sanitizeSingleLine(req.body?.bookingReference, 64)
+    const razorpayOrderId = sanitizeSingleLine(req.body?.razorpayOrderId, 80)
+    const razorpayPaymentId = sanitizeSingleLine(req.body?.razorpayPaymentId, 80)
+
+    if (!bookingReference || !razorpayOrderId || !razorpayPaymentId) {
+      return res.status(400).json({ error: 'Booking reference, order ID, and payment ID are required.' })
+    }
+
+    const booking = bookingStore.getBookingByReference(bookingReference)
+    if (
+      !booking ||
+      booking.paymentStatus !== 'Paid' ||
+      booking.razorpayOrderId !== razorpayOrderId ||
+      booking.razorpayPaymentId !== razorpayPaymentId ||
+      !booking.receiptNumber
+    ) {
+      return res.status(404).json({ error: 'Verified payment receipt not found.' })
+    }
+
+    try {
+      const pdf = await receiptCoordinator.generatePdf(booking)
+      res.setHeader('Content-Type', 'application/pdf')
+      res.setHeader('Content-Disposition', `attachment; filename="${pdf.filename}"`)
+      return res.send(pdf.buffer)
+    } catch {
+      return res.status(500).json({ error: 'Unable to generate PDF receipt right now.' })
+    }
+  })
+
+  // Allows verified Paid booking holders to retry customer receipt email delivery without duplicating receipts
+  router.post('/retry-receipt-email', paymentRateLimiter, async (req, res) => {
+    const bookingReference = sanitizeSingleLine(req.body?.bookingReference, 64)
+    const razorpayOrderId = sanitizeSingleLine(req.body?.razorpayOrderId, 80)
+    const razorpayPaymentId = sanitizeSingleLine(req.body?.razorpayPaymentId, 80)
+
+    if (!bookingReference || !razorpayOrderId || !razorpayPaymentId) {
+      return res.status(400).json({ error: 'Booking reference, order ID, and payment ID are required.' })
+    }
+
+    const booking = bookingStore.getBookingByReference(bookingReference)
+    if (
+      !booking ||
+      booking.paymentStatus !== 'Paid' ||
+      booking.razorpayOrderId !== razorpayOrderId ||
+      booking.razorpayPaymentId !== razorpayPaymentId ||
+      !booking.receiptNumber
+    ) {
+      return res.status(404).json({ error: 'Verified payment receipt not found.' })
+    }
+
+    const result = await receiptCoordinator.retryReceiptEmail(booking)
+    return res.status(result.ok ? 200 : 502).json({
+      receiptNumber: booking.receiptNumber,
+      paymentStatus: booking.paymentStatus,
+      receiptEmailStatus: result.booking?.receiptEmailStatus || 'Failed',
+      emailNotification: result.emailNotification,
     })
   })
 
@@ -368,7 +419,7 @@ export function createPaymentRouter({
     })
   })
 
-  router.post('/razorpay-webhook', webhookRateLimiter, (req, res) => {
+  router.post('/razorpay-webhook', webhookRateLimiter, async (req, res) => {
     if (!config.razorpayWebhookSecret) {
       return res.status(503).json({
         error: 'Webhook secret is not configured on the server.',
@@ -409,10 +460,20 @@ export function createPaymentRouter({
           Number(paymentEntity?.amount ?? orderEntity?.amount) === SESSION_AMOUNT_PAISE &&
           String(paymentEntity?.currency ?? orderEntity?.currency).toUpperCase() === SESSION_CURRENCY
         ) {
-          bookingStore.markBookingPaid({
-            bookingReference: booking.bookingReference,
-            razorpayPaymentId: paymentEntity?.id || booking.razorpayPaymentId,
-          })
+          const paymentId = paymentEntity?.id || booking.razorpayPaymentId
+          if (paymentId) {
+            const paymentTimestamp = paymentEntity?.created_at
+              ? new Date(Number(paymentEntity.created_at) * 1000).toISOString()
+              : null
+            await receiptCoordinator.finalizeVerifiedPayment({
+              bookingReference: booking.bookingReference,
+              razorpayOrderId: booking.razorpayOrderId,
+              razorpayPaymentId: paymentId,
+              amount: SESSION_AMOUNT_PAISE,
+              currency: SESSION_CURRENCY,
+              paymentTimestamp,
+            })
+          }
         } else if (eventType === 'payment.failed') {
           bookingStore.markBookingFailed({
             bookingReference: booking.bookingReference,

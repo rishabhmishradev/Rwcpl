@@ -315,15 +315,17 @@ export default function Contact() {
 
                     <form className="space-y-5" onSubmit={handleSubmit} noValidate>
                       <div className="sr-only" aria-hidden="true">
-                        <label htmlFor="contact-website">Website</label>
+                        <label htmlFor="rw-contact-hp">Leave this field empty</label>
                         <input
                           type="text"
-                          id="contact-website"
-                          name="website"
+                          id="rw-contact-hp"
+                          name="rw_hp_code"
                           value={honeypot}
                           onChange={(e) => setHoneypot(e.target.value)}
                           tabIndex={-1}
-                          autoComplete="off"
+                          autoComplete="new-password"
+                          data-lpignore="true"
+                          data-1p-ignore="true"
                         />
                       </div>
 

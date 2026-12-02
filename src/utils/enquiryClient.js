@@ -17,7 +17,7 @@ export async function submitEnquiryNotification({
     body: JSON.stringify({
       formType,
       ...fields,
-      website: honeypot,
+      _hp: honeypot,
       formLoadedAt,
     }),
   })

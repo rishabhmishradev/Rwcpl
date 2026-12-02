@@ -104,8 +104,8 @@ export default function Navbar() {
                 <div className="font-display font-bold text-white text-sm lg:text-base leading-tight tracking-wide group-hover:text-gold transition-colors duration-200">
                   RIGHT WAY
                 </div>
-                <div className="text-white/50 text-[9px] lg:text-[10px] uppercase tracking-[0.2em] font-medium leading-tight">
-                  Commerce Pvt. Ltd.
+                <div className="text-gold/85 text-[9px] lg:text-[10px] uppercase tracking-[0.18em] font-semibold leading-tight mt-0.5">
+                  ISO 9001 - 2015 COMPANY
                 </div>
               </div>
             </Link>

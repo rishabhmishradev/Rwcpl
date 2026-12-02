@@ -16,6 +16,9 @@ npm-debug.log*
 !.env.example
 *.local
 
+# Local runtime persistence data (never commit customer PII or receipt logs)
+server/data/
+
 # Editor directories
 .vscode/
 .idea/

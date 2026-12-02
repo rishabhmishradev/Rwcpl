@@ -7,10 +7,12 @@ import {
   CheckCircle2,
   ChevronDown,
   ClipboardList,
+  Download,
   FileText,
   HardHat,
   Landmark,
   Loader2,
+  Mail,
   RotateCcw,
   ShieldCheck,
 } from 'lucide-react'
@@ -92,6 +94,9 @@ export default function NirmaanGurukul() {
   const [processingLabel, setProcessingLabel] = useState('')
   const [paymentAlert, setPaymentAlert] = useState(null)
   const [verifiedBooking, setVerifiedBooking] = useState(null)
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false)
+  const [isRetryingEmail, setIsRetryingEmail] = useState(false)
+  const [receiptActionError, setReceiptActionError] = useState('')
   const [openFaqIndex, setOpenFaqIndex] = useState(0)
 
   const inFlightRef = useRef(false)
@@ -173,7 +178,7 @@ export default function NirmaanGurukul() {
           cityDistrict: formData.cityDistrict.trim(),
           learningInterest: formData.learningInterest.trim(),
           preferredTiming: formData.preferredTiming.trim(),
-          website: honeypot,
+          _hp: honeypot,
           formLoadedAt: formLoadedAtRef.current,
         }),
       })
@@ -325,7 +330,84 @@ export default function NirmaanGurukul() {
     setErrors({})
     setPaymentAlert(null)
     setVerifiedBooking(null)
+    setReceiptActionError('')
     formLoadedAtRef.current = Date.now()
+  }
+
+  const handleDownloadReceiptPdf = async () => {
+    if (!verifiedBooking || isDownloadingPdf) return
+    setIsDownloadingPdf(true)
+    setReceiptActionError('')
+    try {
+      const response = await fetch('/api/receipt-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingReference: verifiedBooking.bookingReference,
+          razorpayOrderId: verifiedBooking.orderId,
+          razorpayPaymentId: verifiedBooking.paymentId,
+        }),
+      })
+      if (!response.ok) {
+        const errPayload = await response.json().catch(() => ({}))
+        throw new Error(errPayload.error || 'Unable to download PDF receipt.')
+      }
+      const blob = await response.blob()
+      const objectUrl = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = objectUrl
+      anchor.download =
+        verifiedBooking.receiptPdfFilename ||
+        `NIRMAAN-GURUKUL-Receipt-${verifiedBooking.receiptNumber || verifiedBooking.bookingReference}.pdf`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+    } catch (err) {
+      setReceiptActionError(err?.message || 'Could not download payment receipt PDF.')
+    } finally {
+      setIsDownloadingPdf(false)
+    }
+  }
+
+  const handleRetryReceiptEmail = async () => {
+    if (!verifiedBooking || isRetryingEmail) return
+    setIsRetryingEmail(true)
+    setReceiptActionError('')
+    try {
+      const response = await fetch('/api/retry-receipt-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingReference: verifiedBooking.bookingReference,
+          razorpayOrderId: verifiedBooking.orderId,
+          razorpayPaymentId: verifiedBooking.paymentId,
+        }),
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (payload?.emailNotification) {
+        setVerifiedBooking((prev) =>
+          prev
+            ? {
+              ...prev,
+              receiptEmailStatus: payload.receiptEmailStatus || prev.receiptEmailStatus,
+              emailNotification: payload.emailNotification,
+            }
+            : prev
+        )
+      }
+      if (!response.ok || !payload?.emailNotification?.delivered) {
+        throw new Error(
+          payload?.emailNotification?.error ||
+          payload?.error ||
+          'Receipt email retry did not succeed.'
+        )
+      }
+    } catch (err) {
+      setReceiptActionError(err?.message || 'Unable to resend receipt email right now.')
+    } finally {
+      setIsRetryingEmail(false)
+    }
   }
 
   return (
@@ -684,6 +766,14 @@ export default function NirmaanGurukul() {
                   </p>
 
                   <dl className="border-t border-b border-[#DCD5C7] py-4 my-5 space-y-3 text-xs sm:text-sm">
+                    {verifiedBooking.receiptNumber && (
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-[#5A6776]">Receipt Number</dt>
+                        <dd className="font-mono font-bold text-[#0C1D33] text-right">
+                          {verifiedBooking.receiptNumber}
+                        </dd>
+                      </div>
+                    )}
                     <div className="flex justify-between gap-4">
                       <dt className="text-[#5A6776]">Booking Reference</dt>
                       <dd className="font-bold text-[#0C1D33] text-right">
@@ -699,13 +789,25 @@ export default function NirmaanGurukul() {
                     <div className="flex justify-between gap-4">
                       <dt className="text-[#5A6776]">Amount Paid</dt>
                       <dd className="font-bold text-[#0C1D33] text-right">
-                        ₹{verifiedBooking.amountInr || 99} ({verifiedBooking.currency})
+                        ₹{verifiedBooking.amountInr || 99}.00 ({verifiedBooking.currency})
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4">
                       <dt className="text-[#5A6776]">Payment Status</dt>
                       <dd className="font-bold text-emerald-700 text-right">
                         {verifiedBooking.paymentStatus}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-[#5A6776]">Receipt Email Status</dt>
+                      <dd
+                        className={`font-bold text-right ${verifiedBooking.emailNotification?.delivered
+                          ? 'text-emerald-700'
+                          : 'text-[#C49B50]'
+                          }`}
+                      >
+                        {verifiedBooking.receiptEmailStatus ||
+                          (verifiedBooking.emailNotification?.delivered ? 'Sent' : 'Failed')}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4">
@@ -719,15 +821,20 @@ export default function NirmaanGurukul() {
                   {verifiedBooking.emailNotification && (
                     <div
                       role="status"
-                      className={`p-3.5 mb-5 border-l-4 text-xs leading-relaxed ${
-                        verifiedBooking.emailNotification.delivered
-                          ? 'bg-emerald-50 border-emerald-700 text-emerald-900'
-                          : 'bg-[#F0ECE2] border-[#C49B50] text-[#0C1D33]'
-                      }`}
+                      className={`p-3.5 mb-5 border-l-4 text-xs leading-relaxed ${verifiedBooking.emailNotification.delivered
+                        ? 'bg-emerald-50 border-emerald-700 text-emerald-900'
+                        : 'bg-[#F0ECE2] border-[#C49B50] text-[#0C1D33]'
+                        }`}
                     >
                       {verifiedBooking.emailNotification.delivered
-                        ? `Booking notification email delivered to the NIRMAAN GURUKUL coordination desk (${verifiedBooking.emailNotification.submissionDate || 'confirmed'}).`
-                        : `Payment verified, however automatic email notification could not be confirmed (${verifiedBooking.emailNotification.error || 'service unavailable'}). Please save your Booking Reference above.`}
+                        ? `Your Payment Receipt PDF has been emailed to ${verifiedBooking.emailNotification.recipient || 'your registered email address'}.`
+                        : `Payment verified, however the receipt email could not be delivered (${verifiedBooking.emailNotification.error || 'service unavailable'}). You can download the PDF below or retry email delivery.`}
+                    </div>
+                  )}
+
+                  {receiptActionError && (
+                    <div role="alert" className="p-3 mb-4 bg-red-50 border-l-4 border-red-700 text-red-900 text-xs">
+                      {receiptActionError}
                     </div>
                   )}
 
@@ -735,13 +842,55 @@ export default function NirmaanGurukul() {
                     {GURUKUL_INTRO_SESSION.disclosure}
                   </p>
 
-                  <button
-                    type="button"
-                    onClick={handleBookAnother}
-                    className="ng-btn-outline-dark"
-                  >
-                    Book Another Introductory Session
-                  </button>
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      disabled={isDownloadingPdf}
+                      onClick={handleDownloadReceiptPdf}
+                      className="ng-btn-primary disabled:opacity-70"
+                    >
+                      {isDownloadingPdf ? (
+                        <>
+                          <Loader2 size={14} className="animate-spin" />
+                          <span>Preparing PDF...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download size={14} />
+                          <span>Download Payment Receipt (PDF)</span>
+                        </>
+                      )}
+                    </button>
+
+                    {!verifiedBooking.emailNotification?.delivered && (
+                      <button
+                        type="button"
+                        disabled={isRetryingEmail}
+                        onClick={handleRetryReceiptEmail}
+                        className="ng-btn-outline-dark disabled:opacity-70"
+                      >
+                        {isRetryingEmail ? (
+                          <>
+                            <Loader2 size={14} className="animate-spin" />
+                            <span>Resending...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Mail size={14} />
+                            <span>Retry Receipt Email</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleBookAnother}
+                      className="ng-btn-outline-dark"
+                    >
+                      Book Another Session
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form
@@ -761,11 +910,10 @@ export default function NirmaanGurukul() {
                   {paymentAlert && (
                     <div
                       role="alert"
-                      className={`p-4 border-l-4 text-xs sm:text-sm space-y-2 ${
-                        paymentAlert.type === 'cancelled'
-                          ? 'bg-[#F0ECE2] border-[#C49B50] text-[#0C1D33]'
-                          : 'bg-red-50 border-red-700 text-red-900'
-                      }`}
+                      className={`p-4 border-l-4 text-xs sm:text-sm space-y-2 ${paymentAlert.type === 'cancelled'
+                        ? 'bg-[#F0ECE2] border-[#C49B50] text-[#0C1D33]'
+                        : 'bg-red-50 border-red-700 text-red-900'
+                        }`}
                     >
                       <div className="flex items-start gap-2.5">
                         <AlertCircle size={16} className="shrink-0 mt-0.5" />
@@ -787,15 +935,17 @@ export default function NirmaanGurukul() {
                   )}
 
                   <div className="sr-only" aria-hidden="true">
-                    <label htmlFor="ng-website">Website</label>
+                    <label htmlFor="ng-hp-code">Leave this field empty</label>
                     <input
                       type="text"
-                      id="ng-website"
-                      name="website"
+                      id="ng-hp-code"
+                      name="rw_hp_code"
                       value={honeypot}
                       onChange={(e) => setHoneypot(e.target.value)}
                       tabIndex={-1}
-                      autoComplete="off"
+                      autoComplete="new-password"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
                     />
                   </div>
 
@@ -1005,9 +1155,8 @@ export default function NirmaanGurukul() {
                       </span>
                       <ChevronDown
                         size={18}
-                        className={`text-[#C49B50] shrink-0 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
+                        className={`text-[#C49B50] shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
+                          }`}
                       />
                     </button>
                     {isOpen && (

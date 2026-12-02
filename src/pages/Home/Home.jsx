@@ -127,28 +127,31 @@ function HeroSection() {
             </motion.div>
 
             {/* Headline */}
-            <div className="overflow-hidden mb-2">
-              <motion.h1
-                initial={{ opacity: 0, y: 60 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-                className="font-display font-bold text-white leading-[0.92] tracking-tight"
-                style={{ fontSize: 'clamp(2.75rem, 6.2vw, 5.25rem)' }}
-              >
-                Building Infrastructure.
-              </motion.h1>
-            </div>
-            <div className="overflow-hidden mb-8">
-              <motion.h1
-                initial={{ opacity: 0, y: 60 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.32 }}
-                className="font-display font-bold text-gold leading-[0.92] tracking-tight"
-                style={{ fontSize: 'clamp(2.75rem, 6.2vw, 5.25rem)' }}
-              >
-                Creating Possibilities.
-              </motion.h1>
-            </div>
+            <h1
+              className="font-display font-bold leading-[0.95] tracking-tight mb-8"
+              style={{ fontSize: 'clamp(2.5rem, 5.4vw, 4.75rem)' }}
+            >
+              <span className="block overflow-hidden mb-2">
+                <motion.span
+                  initial={{ opacity: 0, y: 60 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+                  className="block text-white"
+                >
+                  Building Roads, Bridges
+                </motion.span>
+              </span>
+              <span className="block overflow-hidden">
+                <motion.span
+                  initial={{ opacity: 0, y: 60 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.32 }}
+                  className="block text-gold"
+                >
+                  &amp; Civil Infrastructure.
+                </motion.span>
+              </span>
+            </h1>
 
             {/* Body */}
             <motion.p
@@ -157,7 +160,7 @@ function HeroSection() {
               transition={{ duration: 0.7, delay: 0.5 }}
               className="text-white/60 text-base lg:text-lg leading-relaxed max-w-xl mb-10"
             >
-              Delivering construction and infrastructure solutions with a commitment to quality, reliability, and engineering excellence — {COMPANY.fullAddress}.
+              Delivering road, building, and bridge infrastructure with a commitment to structural quality, reliability, and engineering excellence — {COMPANY.fullAddress}.
             </motion.p>
 
             {/* CTAs */}

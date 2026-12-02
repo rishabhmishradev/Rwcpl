@@ -20,6 +20,7 @@ const VALID_SCRIPT_URL =
 const TEST_KEY_ID = 'rzp_test_ephemeral_key_123'
 const TEST_KEY_SECRET = crypto.randomBytes(24).toString('hex')
 const TEST_WEBHOOK_SECRET = crypto.randomBytes(24).toString('hex')
+const TEST_SCRIPT_SECRET = crypto.randomBytes(24).toString('hex')
 
 function signPayment({ orderId, paymentId, keySecret = TEST_KEY_SECRET }) {
   return crypto
@@ -78,6 +79,8 @@ async function startEnquiryTestServer({
     razorpayKeySecret: TEST_KEY_SECRET,
     razorpayWebhookSecret: TEST_WEBHOOK_SECRET,
     googleScriptUrl: scriptUrl,
+    googleScriptSecret: TEST_SCRIPT_SECRET,
+    bookingStorePath: null,
     enquiryRecipientEmail: 'rwcpl.finance@gmail.com',
     frontendOrigin: 'http://localhost:5173',
   })
@@ -85,6 +88,7 @@ async function startEnquiryTestServer({
   const bookingStore = createBookingStore()
   const googleScriptNotifier = createGoogleScriptNotifier({
     scriptUrl: config.googleScriptUrl,
+    sharedSecret: config.googleScriptSecret,
     recipientEmail: config.enquiryRecipientEmail,
     fetchImpl: fetchImpl || defaultFetch,
   })
@@ -156,11 +160,12 @@ test('delivers Contact Us form details cleanly to Google Apps Script for rwcpl.f
 
     assert.equal(ctx.sentRequests.length, 1)
     const sent = ctx.sentRequests[0].body
-    assert.equal(sent.recipientEmail, 'rwcpl.finance@gmail.com')
-    assert.equal(sent.formName, 'Contact Us')
-    assert.equal(sent.fields.name, 'Aarav Verma script')
-    assert.equal(sent.fields.email, 'aarav@example.com')
-    assert.ok(sent.submissionDate)
+    assert.equal(sent.Form, 'Contact Us')
+    assert.equal(sent.Name, 'Aarav Verma script')
+    assert.equal(sent['Payment Status'], 'Enquiry Only (No Payment)')
+    assert.equal(sent.Email, 'aarav@example.com')
+    assert.equal(sent['Mobile / Phone'], '+91 9876543210')
+    assert.ok(sent.Date)
   } finally {
     await ctx.close()
   }
@@ -203,8 +208,10 @@ test('delivers Get a Quote form details cleanly and validates service area allow
     const okJson = await okRes.json()
     assert.equal(okJson.delivered, true)
     assert.equal(okJson.formName, 'Get a Quote')
-    assert.equal(ctx.sentRequests[0].body.fields.projectType, 'Road Construction')
-    assert.equal(ctx.sentRequests[0].body.fields.organisation, 'ABC Infra')
+    assert.equal(ctx.sentRequests[0].body.Form, 'Get a Quote')
+    assert.equal(ctx.sentRequests[0].body['Service Area'], 'Road Construction')
+    assert.equal(ctx.sentRequests[0].body.Organisation, 'ABC Infra')
+    assert.equal(ctx.sentRequests[0].body['Payment Status'], 'Enquiry Only (No Payment)')
   } finally {
     await ctx.close()
   }
@@ -230,7 +237,7 @@ test('keeps NIRMAAN GURUKUL enquiry notifications separate from Razorpay payment
     })
     assert.equal(enqRes.status, 200)
     assert.equal(
-      ctx.sentRequests[0].body.fields.paymentStatus,
+      ctx.sentRequests[0].body['Payment Status'],
       'Enquiry Only (Payment Not Verified)'
     )
 
@@ -280,11 +287,21 @@ test('keeps NIRMAAN GURUKUL enquiry notifications separate from Razorpay payment
     assert.equal(verifyJson.paymentStatus, 'Paid')
     assert.equal(verifyJson.emailNotification.delivered, true)
 
-    assert.equal(ctx.sentRequests.length, 2)
+    assert.equal(ctx.sentRequests.length, 3)
     const paidPayload = ctx.sentRequests[1].body
-    assert.equal(paidPayload.fields.bookingReference, created.bookingReference)
-    assert.equal(paidPayload.fields.razorpayPaymentId, paymentId)
-    assert.equal(paidPayload.fields.razorpay_signature, undefined)
+    assert.equal(paidPayload.action, 'payment_receipt')
+    assert.equal(paidPayload.recipientEmail, 'vikram@example.com')
+    assert.equal(paidPayload.subject, 'Your NIRMAAN GURUKUL Payment Receipt – ₹99')
+    assert.equal(paidPayload.bookingReference, created.bookingReference)
+    assert.match(paidPayload.receiptNumber, /^NG-\d{4}-000001$/)
+    assert.ok(Buffer.from(paidPayload.pdfBase64, 'base64').toString('ascii', 0, 5) === '%PDF-')
+    assert.equal(paidPayload.razorpay_signature, undefined)
+
+    const adminSummaryPayload = ctx.sentRequests[2].body
+    assert.equal(adminSummaryPayload.Form, 'NIRMAAN GURUKUL Session Booking (₹99 Paid)')
+    assert.equal(adminSummaryPayload.Name, 'Vikram Das')
+    assert.equal(adminSummaryPayload['Payment Status'], 'PAID (₹99.00 INR)')
+    assert.equal(adminSummaryPayload['Receipt Number'], paidPayload.receiptNumber)
   } finally {
     await ctx.close()
   }
