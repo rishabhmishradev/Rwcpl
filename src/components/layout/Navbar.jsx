@@ -54,50 +54,19 @@ export default function Navbar() {
             : 'bg-navy/95 backdrop-blur-sm'
         }`}
       >
-        {/* Top Corporate Contact Utility Bar (Desktop) */}
-        <div className="hidden lg:block bg-black/25 border-b border-white/10">
-          <div className="container-site py-1.5 flex items-center justify-between gap-4 text-[11px] text-white/75">
-            <div className="flex items-center gap-2 min-w-0">
-              <MapPin size={12} className="text-gold shrink-0" />
-              <span className="truncate">{COMPANY.fullAddress}</span>
-            </div>
-            <div className="flex items-center gap-4 shrink-0">
-              <a
-                href={`mailto:${COMPANY.email}`}
-                className="inline-flex items-center gap-1.5 hover:text-gold transition-colors"
-              >
-                <Mail size={12} className="text-gold shrink-0" />
-                <span>{COMPANY.email}</span>
-              </a>
-              <span className="text-white/25">|</span>
-              <div className="inline-flex items-center gap-2">
-                <Phone size={12} className="text-gold shrink-0" />
-                {COMPANY.phones.map((item, idx) => (
-                  <span key={item.number} className="inline-flex items-center gap-2">
-                    <a href={item.href} className="hover:text-gold transition-colors">
-                      {item.number}
-                    </a>
-                    {idx < COMPANY.phones.length - 1 && <span className="text-white/30">·</span>}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
         <div className="container-site">
-          <nav className="flex items-center justify-between h-16 lg:h-20" ref={dropdownRef}>
+          <nav className="flex items-center justify-between h-[72px] lg:h-[84px]" ref={dropdownRef}>
 
             {/* Logo */}
             <Link
               to={ROUTES.HOME}
-              className="flex items-center gap-3 shrink-0 group"
+              className="flex items-center gap-3.5 shrink-0 group"
               aria-label="Right Way Commerce Private Limited — Home"
             >
               <img
                 src={logoImg}
                 alt="Right Way Commerce Private Limited"
-                className="h-9 lg:h-11 w-auto object-contain"
+                className="h-12 lg:h-14 w-auto object-contain"
                 draggable={false}
               />
               <div className="hidden sm:block">

@@ -128,10 +128,10 @@ function HeroSection() {
 
             {/* Headline */}
             <h1
-              className="font-display font-bold leading-[0.95] tracking-tight mb-8"
-              style={{ fontSize: 'clamp(2.5rem, 5.4vw, 4.75rem)' }}
+              className="font-display font-bold leading-[1.12] tracking-tight mb-8"
+              style={{ fontSize: 'clamp(2.35rem, 4.9vw, 4.4rem)' }}
             >
-              <span className="block overflow-hidden mb-2">
+              <span className="block overflow-hidden pb-2">
                 <motion.span
                   initial={{ opacity: 0, y: 60 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -141,7 +141,7 @@ function HeroSection() {
                   Building Roads, Bridges
                 </motion.span>
               </span>
-              <span className="block overflow-hidden">
+              <span className="block overflow-hidden pb-2 -mb-2">
                 <motion.span
                   initial={{ opacity: 0, y: 60 }}
                   animate={{ opacity: 1, y: 0 }}
