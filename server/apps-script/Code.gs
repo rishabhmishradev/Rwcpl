@@ -100,6 +100,11 @@ function formatStructuredEnquiryEmail(data) {
   var email = valOf(data, ['Email', 'email']) || 'Not provided'
   var org = valOf(data, ['Organisation', 'organisation'])
   var serviceArea = valOf(data, ['Service Area', 'projectType'])
+  var jobCategory = valOf(data, ['Job Category', 'categoryName'])
+  var appliedRole = valOf(data, ['Applied Role', 'roleTitle'])
+  var experience = valOf(data, ['Experience', 'experience'])
+  var qualifications = valOf(data, ['Qualifications', 'qualifications'])
+  var expectedComp = valOf(data, ['Expected Compensation', 'expectedCompensation'])
   var location = valOf(data, ['Project Location', 'location'])
   var city = valOf(data, ['City / District', 'cityDistrict'])
   var subjectLine = valOf(data, ['Subject'])
@@ -108,18 +113,19 @@ function formatStructuredEnquiryEmail(data) {
   var dateStr = valOf(data, ['Date', 'submissionDate']) || new Date().toUTCString()
 
   var isPaid = paymentStatus.toUpperCase().indexOf('PAID') === 0
+  var isCareer = formName.toUpperCase().indexOf('CAREER') !== -1
   var isNirmaan = formName.toUpperCase().indexOf('NIRMAAN') !== -1
   var brandKicker = isNirmaan ? 'NIRMAAN GURUKUL' : 'RIGHT WAY COMMERCE PRIVATE LIMITED'
 
-  var statusBg = isPaid ? '#ECFDF5' : '#FAF8F3'
-  var statusBorder = isPaid ? '#047857' : '#C49B50'
-  var statusText = isPaid ? '#047857' : '#8A692C'
+  var statusBg = isPaid ? '#ECFDF5' : isCareer ? '#EFF6FF' : '#FAF8F3'
+  var statusBorder = isPaid ? '#047857' : isCareer ? '#1D4ED8' : '#C49B50'
+  var statusText = isPaid ? '#047857' : isCareer ? '#1E40AF' : '#8A692C'
 
   // Section 1: Summary & Payment Status Box
   var summaryRows = [
     ['Form', '<strong>' + escapeHtml(formName) + '</strong>'],
     [
-      'Payment Status',
+      isCareer ? 'Application Status' : 'Payment Status',
       '<span style="display:inline-block;padding:3px 10px;background:' +
         statusBg +
         ';border:1px solid ' +
@@ -152,8 +158,13 @@ function formatStructuredEnquiryEmail(data) {
   if (city) contactRows.push(['City / District', escapeHtml(city)])
   if (location) contactRows.push(['Project Location', escapeHtml(location)])
 
-  // Section 3: Enquiry / Message Box
+  // Section 3: Enquiry / Role Application Details Box
   var enquiryRows = []
+  if (jobCategory) enquiryRows.push(['Job Category', '<strong>' + escapeHtml(jobCategory) + '</strong>'])
+  if (appliedRole) enquiryRows.push(['Applied Role', '<strong>' + escapeHtml(appliedRole) + '</strong>'])
+  if (experience) enquiryRows.push(['Experience', escapeHtml(experience)])
+  if (qualifications) enquiryRows.push(['Qualifications / Trade Cert.', escapeHtml(qualifications)])
+  if (expectedComp) enquiryRows.push(['Expected Compensation', escapeHtml(expectedComp)])
   if (serviceArea) enquiryRows.push(['Service Area', '<strong>' + escapeHtml(serviceArea) + '</strong>'])
   if (subjectLine) enquiryRows.push(['Subject', '<strong>' + escapeHtml(subjectLine) + '</strong>'])
   if (timing) enquiryRows.push(['Preferred Timing', escapeHtml(timing)])
@@ -195,6 +206,11 @@ function formatStructuredEnquiryEmail(data) {
   if (bookingRef) textLines.push('Booking Reference: ' + bookingRef)
   if (paymentId) textLines.push('Razorpay Payment ID: ' + paymentId)
   if (org) textLines.push('Organisation: ' + org)
+  if (jobCategory) textLines.push('Job Category: ' + jobCategory)
+  if (appliedRole) textLines.push('Applied Role: ' + appliedRole)
+  if (experience) textLines.push('Experience: ' + experience)
+  if (qualifications) textLines.push('Qualifications: ' + qualifications)
+  if (expectedComp) textLines.push('Expected Compensation: ' + expectedComp)
   if (serviceArea) textLines.push('Service Area: ' + serviceArea)
   if (location) textLines.push('Project Location: ' + location)
   if (city) textLines.push('City / District: ' + city)
@@ -306,6 +322,74 @@ function sendVisitorEnquiryConfirmation(data) {
   return true
 }
 
+function sendVisitorCareerConfirmation(data) {
+  var senderEmail = valOf(data, ['Email', 'email']).toLowerCase()
+  if (!EMAIL_RE.test(senderEmail) || senderEmail === ENQUIRY_RECIPIENT.toLowerCase()) {
+    return false
+  }
+
+  var candidateName = valOf(data, ['Name', 'fullName', 'name']) || 'Candidate'
+  var jobCategory = valOf(data, ['Job Category', 'categoryName']) || 'Construction & Corporate'
+  var appliedRole = valOf(data, ['Applied Role', 'roleTitle']) || 'General Role'
+  var dateStr = valOf(data, ['Date', 'submissionDate']) || new Date().toUTCString()
+  var resumeStatus = data.resumeFilename
+    ? 'Attached (' + String(data.resumeFilename) + ')'
+    : 'No file attached (profile notes received)'
+
+  var brandName = 'RIGHT WAY COMMERCE PRIVATE LIMITED'
+  var subject = 'Application Received — ' + appliedRole + ' | ' + brandName
+
+  var textBody = [
+    'Dear ' + candidateName + ',',
+    '',
+    'Thank you for applying for a career opportunity with ' + brandName + '.',
+    'We have received your application and our HR & hiring team will connect with you if your profile is shortlisted.',
+    '',
+    'Job Category: ' + jobCategory,
+    'Applied Role: ' + appliedRole,
+    'Resume: ' + resumeStatus,
+    'Submitted On: ' + dateStr,
+    '',
+    'Warm regards,',
+    'HR Team — ' + brandName,
+  ].join('\n')
+
+  var htmlBody =
+    '<div style="background:#F4F2EC;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;">' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border:1px solid #DCD5C7;border-collapse:collapse;">' +
+    '<tr><td style="background:#0C1D33;padding:18px 24px;border-bottom:3px solid #C49B50;">' +
+    '<div style="color:#C49B50;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">' + escapeHtml(brandName) + '</div>' +
+    '<div style="color:#FFFFFF;font-size:18px;font-weight:700;margin-top:4px;">Career Application Received</div>' +
+    '</td></tr>' +
+    '<tr><td style="padding:22px 24px;color:#0C1D33;font-size:14px;line-height:1.65;">' +
+    '<p style="margin:0 0 12px;">Dear <strong>' + escapeHtml(candidateName) + '</strong>,</p>' +
+    '<p style="margin:0 0 12px;">Thank you for applying to <strong>' + escapeHtml(brandName) + '</strong>.</p>' +
+    '<p style="margin:0 0 16px;">We have received your application details and <strong>our HR &amp; hiring team will reach out to you as soon as possible</strong> if your profile is shortlisted.</p>' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #DCD5C7;border-left:3px solid #C49B50;background:#FAF8F3;border-collapse:collapse;">' +
+    '<tr><td style="padding:10px 14px;font-size:12.5px;color:#5A6776;width:36%;"><strong>Category</strong></td><td style="padding:10px 14px;font-size:12.5px;color:#0C1D33;">' + escapeHtml(jobCategory) + '</td></tr>' +
+    '<tr><td style="padding:10px 14px;font-size:12.5px;color:#5A6776;border-top:1px solid #ECE7DC;"><strong>Applied Role</strong></td><td style="padding:10px 14px;font-size:12.5px;color:#0C1D33;border-top:1px solid #ECE7DC;"><strong>' + escapeHtml(appliedRole) + '</strong></td></tr>' +
+    '<tr><td style="padding:10px 14px;font-size:12.5px;color:#5A6776;border-top:1px solid #ECE7DC;"><strong>Resume Status</strong></td><td style="padding:10px 14px;font-size:12.5px;color:#0C1D33;border-top:1px solid #ECE7DC;">' + escapeHtml(resumeStatus) + '</td></tr>' +
+    '<tr><td style="padding:10px 14px;font-size:12.5px;color:#5A6776;border-top:1px solid #ECE7DC;"><strong>Submitted On</strong></td><td style="padding:10px 14px;font-size:12.5px;color:#0C1D33;border-top:1px solid #ECE7DC;">' + escapeHtml(dateStr) + '</td></tr>' +
+    '</table>' +
+    '<p style="margin:18px 0 0;color:#5A6776;font-size:13px;">Warm regards,<br/><strong style="color:#0C1D33;">HR Team · ' + escapeHtml(brandName) + '</strong></p>' +
+    '</td></tr>' +
+    '<tr><td style="background:#FAF8F3;padding:11px 24px;border-top:1px solid #DCD5C7;color:#5A6776;font-size:11px;">' +
+    'Automated acknowledgement · Queries: ' + escapeHtml(ENQUIRY_RECIPIENT) +
+    '</td></tr>' +
+    '</table>' +
+    '</div>'
+
+  MailApp.sendEmail({
+    to: senderEmail,
+    subject: subject,
+    body: textBody,
+    htmlBody: htmlBody,
+    name: brandName,
+    replyTo: ENQUIRY_RECIPIENT,
+  })
+  return true
+}
+
 function doPost(e) {
   try {
     if (!e || !e.postData || !e.postData.contents) {
@@ -356,6 +440,61 @@ function doPost(e) {
         action: 'payment_receipt',
         recipientEmail: toEmail,
         filename: pdfFilename,
+      })
+    }
+
+    if (action === 'career_application') {
+      var careerAuth = validateSharedSecret(data.sharedSecret)
+      if (!careerAuth.ok) {
+        return jsonResponse({ ok: false, result: 'error', error: careerAuth.error })
+      }
+
+      var candidateName = valOf(data, ['Name', 'fullName', 'name']) || 'Candidate'
+      var candidateEmail = valOf(data, ['Email', 'email'])
+      var careerRole = valOf(data, ['Applied Role', 'roleTitle']) || 'General Application'
+      var careerSubject = String(
+        data.subject || ('[Career Application] ' + careerRole + ' — ' + candidateName)
+      ).trim()
+      var careerFormatted = formatStructuredEnquiryEmail(data)
+
+      var careerAttachments = []
+      if (data.resumeBase64 && data.resumeFilename && data.resumeMimeType) {
+        var resumeBytes = Utilities.base64Decode(String(data.resumeBase64))
+        careerAttachments.push(
+          Utilities.newBlob(resumeBytes, String(data.resumeMimeType), String(data.resumeFilename))
+        )
+      }
+
+      var careerMailOptions = {
+        to: ENQUIRY_RECIPIENT,
+        subject: careerSubject,
+        body: careerFormatted.textBody,
+        htmlBody: careerFormatted.htmlBody,
+        name: 'RIGHTWAY Careers Portal',
+      }
+      if (EMAIL_RE.test(candidateEmail)) {
+        careerMailOptions.replyTo = candidateEmail
+      }
+      if (careerAttachments.length > 0) {
+        careerMailOptions.attachments = careerAttachments
+      }
+
+      MailApp.sendEmail(careerMailOptions)
+
+      var candidateConfirmationSent = false
+      try {
+        candidateConfirmationSent = sendVisitorCareerConfirmation(data)
+      } catch (_careerAckErr) {
+        candidateConfirmationSent = false
+      }
+
+      return jsonResponse({
+        ok: true,
+        result: 'success',
+        action: 'career_application',
+        recipientEmail: ENQUIRY_RECIPIENT,
+        resumeAttached: careerAttachments.length > 0,
+        userConfirmationSent: candidateConfirmationSent,
       })
     }
 

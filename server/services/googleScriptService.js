@@ -136,6 +136,49 @@ export function buildCustomerReceiptEmailPayload({
 }
 
 /**
+ * Builds structured career / job application payload with optional sanitized resume attachment.
+ */
+export function buildCareerApplicationEmailPayload({
+  application,
+  sharedSecret = '',
+  submittedAt = new Date().toISOString(),
+}) {
+  const submissionDate = `${formatSubmissionDate(submittedAt)} IST`
+  const hasResume = Boolean(application?.resume?.base64)
+  const subject = `[Career Application] ${application.roleTitle} — ${application.fullName}`
+
+  return {
+    action: 'career_application',
+    sharedSecret,
+    subject,
+    Form: 'Career Application',
+    Name: application.fullName,
+    'Payment Status': hasResume
+      ? `Job Application · Resume Attached (${application.resume.filename}, ${application.resume.sizeLabel})`
+      : 'Job Application · No Resume File Attached',
+    'Mobile / Phone': application.phone,
+    Email: application.email,
+    'City / District': application.currentCity,
+    'Job Category': application.categoryName,
+    'Applied Role': application.roleTitle,
+    Experience: application.experience,
+    Qualifications: application.qualifications,
+    'Expected Compensation': application.expectedCompensation,
+    'Message / Details': application.coverNote,
+    Date: submissionDate,
+    submittedAt,
+    ...(hasResume
+      ? {
+          resumeFilename: application.resume.filename,
+          resumeMimeType: application.resume.mimeType,
+          resumeBase64: application.resume.base64,
+          resumeSizeLabel: application.resume.sizeLabel,
+        }
+      : {}),
+  }
+}
+
+/**
  * Dispatches an enquiry payload to Google Apps Script and verifies genuine delivery confirmation.
  */
 export async function sendGoogleScriptNotification({
@@ -335,6 +378,33 @@ export function createGoogleScriptNotifier({
         payload,
         fetchImpl,
         timeoutMs,
+      })
+    },
+    async sendCareerApplication({ application }) {
+      if (!isValidGoogleScriptUrl(scriptUrl)) {
+        return {
+          ok: false,
+          configured: false,
+          error: 'Career application email service is not configured on the server.',
+        }
+      }
+      if (!String(sharedSecret || '').trim()) {
+        return {
+          ok: false,
+          configured: false,
+          error: 'GOOGLE_SCRIPT_SECRET is not configured on the server.',
+        }
+      }
+
+      const payload = buildCareerApplicationEmailPayload({
+        application,
+        sharedSecret,
+      })
+      return sendGoogleScriptNotification({
+        scriptUrl,
+        payload,
+        fetchImpl,
+        timeoutMs: Math.max(timeoutMs, 25000),
       })
     },
   }

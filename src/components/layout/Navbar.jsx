@@ -80,14 +80,14 @@ export default function Navbar() {
             </Link>
 
             {/* Desktop Nav */}
-            <ul className="hidden lg:flex items-center gap-0.5 xl:gap-1">
+            <ul className="hidden lg:flex items-center gap-0.5">
               {NAV_LINKS.map((item) => (
                 <li key={item.label} className="relative">
                   {item.dropdown ? (
                     <>
                       <button
                         onClick={() => setDropdownOpen(dropdownOpen === item.label ? null : item.label)}
-                        className={`flex items-center gap-1 px-2 xl:px-3 py-2 text-xs xl:text-sm font-medium whitespace-nowrap transition-colors duration-150 rounded-sm ${
+                        className={`flex items-center gap-1 px-1.5 xl:px-2.5 py-2 text-xs xl:text-sm font-medium whitespace-nowrap transition-colors duration-150 rounded-sm ${
                           dropdownOpen === item.label
                             ? 'text-gold'
                             : 'text-white/80 hover:text-white'
@@ -124,7 +124,7 @@ export default function Navbar() {
                     <NavLink
                       to={item.path}
                       className={({ isActive }) =>
-                        `px-2 xl:px-3 py-2 text-xs xl:text-sm font-medium whitespace-nowrap transition-colors duration-150 rounded-sm block ${
+                        `px-1.5 xl:px-2.5 py-2 text-xs xl:text-sm font-medium whitespace-nowrap transition-colors duration-150 rounded-sm block ${
                           isActive ? 'text-gold' : 'text-white/80 hover:text-white'
                         }`
                       }

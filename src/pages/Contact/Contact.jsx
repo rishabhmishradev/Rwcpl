@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, ArrowRight, Building2, CheckCircle2, Loader2, Mail, MapPin, Phone, Scale } from 'lucide-react'
+import { AlertCircle, ArrowRight, Briefcase, Building2, CheckCircle2, Loader2, Mail, MapPin, Phone, Scale } from 'lucide-react'
 import PageHero from '../../components/common/PageHero'
 import ScrollReveal, { revealVariants } from '../../components/common/ScrollReveal'
 import { COMPANY } from '../../data/company'
@@ -235,10 +235,14 @@ export default function Contact() {
                 </li>
               </ul>
 
-              <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-3">
+              <div className="flex flex-wrap gap-3">
                 <Link to={ROUTES.QUOTE} className="btn-primary group justify-center">
                   Get a Quote
                   <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                </Link>
+                <Link to={ROUTES.CAREERS} className="btn-secondary justify-center">
+                  <Briefcase size={14} />
+                  Careers &amp; Jobs
                 </Link>
                 <Link to={ROUTES.LEGAL} className="btn-secondary justify-center">
                   <Scale size={14} />

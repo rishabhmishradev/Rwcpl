@@ -1,4 +1,9 @@
 import { SESSION_AMOUNT_PAISE, SESSION_CURRENCY } from '../config/env.js'
+import {
+  EXPERIENCE_LEVELS,
+  findCareerCategoryAndRole,
+} from '../../shared/careersCatalog.js'
+import { validateResumeFile } from './resumeValidation.js'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const SAFE_ID_RE = /^[A-Za-z0-9_-]{4,80}$/
@@ -313,4 +318,83 @@ export function validateEnquiryPayload(body) {
   }
 
   return { valid: false, error: 'Unsupported enquiry form type.' }
+}
+
+/**
+ * Validates and sanitizes Career / Job Application submissions including optional Base64 resume attachment.
+ */
+export function validateCareerApplicationPayload(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { valid: false, error: 'Invalid career application payload.' }
+  }
+
+  const fullName = sanitizeSingleLine(body.fullName ?? body.name, 120)
+  const phone = sanitizeSingleLine(body.phone ?? body.mobile, 30)
+  const phoneDigits = phone.replace(/\D/g, '')
+  const email = sanitizeSingleLine(body.email, 254).toLowerCase()
+  const currentCity = sanitizeSingleLine(body.currentCity ?? body.location ?? '', 120)
+  const qualifications = sanitizeSingleLine(body.qualifications ?? '', 160)
+  const expectedCompensation = sanitizeSingleLine(body.expectedCompensation ?? '', 80)
+  const coverNote = sanitizeString(body.coverNote ?? body.message ?? '', 3000)
+  const experience = sanitizeSingleLine(body.experience, 60)
+
+  const spamCheck = validateSpamGuards(body, [qualifications, expectedCompensation, coverNote])
+  if (!spamCheck.valid) return spamCheck
+
+  if (fullName.length < 2) {
+    return { valid: false, error: 'Please provide your full name (minimum 2 characters).' }
+  }
+  if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+    return { valid: false, error: 'Please provide a valid 10-digit phone or WhatsApp number.' }
+  }
+  if (!EMAIL_RE.test(email)) {
+    return { valid: false, error: 'Please provide a valid email address.' }
+  }
+  if (currentCity.length < 2) {
+    return { valid: false, error: 'Please provide your current city or district.' }
+  }
+
+  const matched = findCareerCategoryAndRole(body.category, body.role)
+  if (!matched) {
+    return { valid: false, error: 'Please select a valid job category and role.' }
+  }
+
+  if (!EXPERIENCE_LEVELS.includes(experience)) {
+    return { valid: false, error: 'Please select your total work experience.' }
+  }
+
+  let validatedResume = null
+  if (body.resume !== undefined && body.resume !== null) {
+    const resumeCheck = validateResumeFile(body.resume)
+    if (!resumeCheck.valid) {
+      return resumeCheck
+    }
+    validatedResume = resumeCheck.data
+  }
+
+  if (!validatedResume && coverNote.length < 10) {
+    return {
+      valid: false,
+      error: 'Please upload your resume or provide at least 10 characters describing your experience and skills.',
+    }
+  }
+
+  return {
+    valid: true,
+    data: {
+      fullName,
+      phone,
+      email,
+      currentCity,
+      categoryId: matched.category.id,
+      categoryName: matched.category.name,
+      roleId: matched.role.id,
+      roleTitle: matched.role.title,
+      experience,
+      qualifications: qualifications || 'Not provided',
+      expectedCompensation: expectedCompensation || 'Not specified',
+      coverNote: coverNote || 'See attached resume.',
+      resume: validatedResume,
+    },
+  }
 }

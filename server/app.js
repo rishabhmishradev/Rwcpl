@@ -14,6 +14,7 @@ import {
 } from './middleware/security.js'
 import { createPaymentRouter } from './routes/paymentRoutes.js'
 import { createEnquiryRouter } from './routes/enquiryRoutes.js'
+import { createCareerRouter } from './routes/careerRoutes.js'
 import { createAdminRouter } from './routes/adminRoutes.js'
 
 /**
@@ -51,9 +52,21 @@ export function createApp({
   app.use(buildCorsMiddleware(config.frontendOrigin))
   app.use('/api', noStoreCacheMiddleware)
 
-  // Raw JSON buffer required strictly for Razorpay Webhook HMAC verification before JSON parsing
-  app.use('/api/razorpay-webhook', express.raw({ type: 'application/json', limit: '256kb' }))
-  app.use(express.json({ limit: '32kb' }))
+  // Scope body parser per route so /api/career-application accepts up to 4 MB Base64 resumes
+  // while keeping /api/razorpay-webhook raw (256 KB) and all other routes strictly capped at 32 KB.
+  const webhookRawParser = express.raw({ type: 'application/json', limit: '256kb' })
+  const careerJsonParser = express.json({ limit: '4mb' })
+  const standardJsonParser = express.json({ limit: '32kb' })
+
+  app.use((req, res, next) => {
+    if (req.path === '/api/razorpay-webhook') {
+      return webhookRawParser(req, res, next)
+    }
+    if (req.path === '/api/career-application') {
+      return careerJsonParser(req, res, next)
+    }
+    return standardJsonParser(req, res, next)
+  })
 
   app.use(
     '/api',
@@ -78,6 +91,14 @@ export function createApp({
 
   app.use(
     '/api',
+    createCareerRouter({
+      googleScriptNotifier,
+      enquiryRateLimiter,
+    })
+  )
+
+  app.use(
+    '/api',
     createAdminRouter({
       config,
       bookingStore,
@@ -86,10 +107,15 @@ export function createApp({
     })
   )
 
-  // Handle malformed JSON bodies or CORS rejections without exposing stack traces
+  // Handle malformed JSON bodies, oversized uploads, or CORS rejections without exposing stack traces
   app.use((err, _req, res, _next) => {
     if (err?.message === 'Origin not allowed by CORS policy.') {
       return res.status(403).json({ error: 'Cross-origin request denied.' })
+    }
+    if (err?.type === 'entity.too.large') {
+      return res.status(413).json({
+        error: 'Uploaded resume payload is too large. Maximum allowed resume file size is 2.5 MB.',
+      })
     }
     if (err?.type === 'entity.parse.failed') {
       return res.status(400).json({ error: 'Malformed JSON body.' })
