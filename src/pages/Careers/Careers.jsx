@@ -18,6 +18,7 @@ import PageHero from '../../components/common/PageHero'
 import ScrollReveal from '../../components/common/ScrollReveal'
 import { COMPANY } from '../../data/company'
 import { ROUTES } from '../../routes/routeConfig'
+import introCivilEngineers from '../../assets/images/stock/intro-civil-engineers.jpg'
 import { focusFirstInvalidField } from '../../utils/enquiryClient'
 import {
   EMAIL_INPUT_RE,
@@ -33,7 +34,7 @@ import {
 } from '../../../shared/careersCatalog'
 
 const CAREERS_HERO_IMAGE = {
-  src: 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1920&q=80&auto=format&fit=crop',
+  src: introCivilEngineers,
   alt: 'Civil engineers and construction workforce on infrastructure site',
 }
 

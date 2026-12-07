@@ -1,5 +1,5 @@
 import { COMPANY } from './company.js'
-import { PRO1_COVER } from './projectAssets.js'
+import { PROJECT_MEDIA_BY_FOLDER } from './projectAssets.js'
 import introCivilEngineers from '../assets/images/stock/intro-civil-engineers.jpg'
 
 /**
@@ -11,8 +11,8 @@ import introCivilEngineers from '../assets/images/stock/intro-civil-engineers.jp
 
 export const ABOUT_IMAGES = {
   hero: {
-    src: PRO1_COVER,
-    alt: 'R.C.C. Bridge construction over Chirubera River — RWCPL',
+    src: PROJECT_MEDIA_BY_FOLDER.pro15.cover,
+    alt: 'Completed R.C.C. bridge and bituminous approach road — RWCPL',
   },
   overview: {
     src: introCivilEngineers,

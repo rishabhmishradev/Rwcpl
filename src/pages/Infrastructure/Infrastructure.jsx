@@ -4,6 +4,7 @@ import PageHero from '../../components/common/PageHero'
 import CTASection from '../../components/common/CTASection'
 import ScrollReveal, { revealVariants } from '../../components/common/ScrollReveal'
 import { ROUTES } from '../../routes/routeConfig'
+import { COMPANY } from '../../data/company'
 import {
   INFRASTRUCTURE_HERO_IMAGE,
   INFRASTRUCTURE_OVERVIEW_IMAGE,

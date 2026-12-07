@@ -9,8 +9,8 @@ import { PRO1_COVER, PROJECT_MEDIA_BY_FOLDER } from './projectAssets.js'
  */
 
 export const PROJECTS_HERO_IMAGE = {
-  src: PRO1_COVER,
-  alt: 'R.C.C. Bridge construction and civil infrastructure works',
+  src: PROJECT_MEDIA_BY_FOLDER.pro15.cover,
+  alt: 'Completed R.C.C. Bridge and bituminous approach road infrastructure works by RWCPL',
 }
 
 export const PROJECT_CATEGORIES = [
@@ -206,7 +206,7 @@ export const PORTFOLIO_PROJECTS = [
       'Construction Of Lift Irrigation Scheme On Barsoti River At-Gaypahati, Block-Barkatha, Hazaribagh',
     overview:
       'Lift irrigation scheme construction on Barsoti River at Gaypahati, Block-Barkatha, Hazaribagh, executed for JHALCO.',
-    mediaKey: 'pro10',
+    mediaKey: 'pro8',
   }),
   buildPortfolioEntry({
     id: 'bituminous-road-drain-shivaji-chowk-khunti',
@@ -220,7 +220,7 @@ export const PORTFOLIO_PROJECTS = [
       'Construction of 520m Bituminous (Kalikaran) Road And Stone Masonry Drain with Cover Slab From Shivaji Chowk To Main Road (Sharma Medical) At Ward No-10 & 14',
     overview:
       'Construction of 520m bituminous (Kalikaran) road and stone masonry drain with cover slab from Shivaji Chowk to Main Road (Sharma Medical) at Ward No-10 & 14 under Nagar Panchayat Khunti.',
-    mediaKey: 'pro11',
+    mediaKey: 'pro10',
   }),
   buildPortfolioEntry({
     id: 'modern-bus-stand-namkom-khunti',
@@ -232,7 +232,7 @@ export const PORTFOLIO_PROJECTS = [
       'Construction of modern Bus Stand at main Road Namkom ward no 02 Under Nagar Panchayat Khunti',
     overview:
       'Civil construction of modern Bus Stand infrastructure at Main Road Namkom, Ward No-02, executed under Nagar Panchayat Khunti.',
-    mediaKey: 'pro12',
+    mediaKey: 'pro11',
   }),
   buildPortfolioEntry({
     id: 'rcc-drain-slab-ward11-khunti',
@@ -246,7 +246,7 @@ export const PORTFOLIO_PROJECTS = [
       'Construction Of RCC Drain with slab at ward no 11 from the house of halan tuti to the Boundary of Nagar Panchayat Khunti Under Nagar Panchayat Khunti (2020-2021)',
     overview:
       'Reinforced cement concrete (RCC) drain with cover slab construction at Ward No-11 from the house of Halan Tuti to the boundary of Nagar Panchayat Khunti.',
-    mediaKey: 'pro13',
+    mediaKey: 'pro12',
   }),
   buildPortfolioEntry({
     id: 'rural-road-karamunda-mararoma-pmgsy',
@@ -260,7 +260,7 @@ export const PORTFOLIO_PROJECTS = [
       'Remaining Work of Construction And Maintenance of rural road Karamunda to mararoma Ganjhutoli (L-2.83 K.M.) Package no JH-IXV-II-SIM-02 PMGSY (2021-2022)',
     overview:
       'Remaining construction and maintenance of 2.83 K.M. rural road from Karamunda to Mararoma Ganjhutoli under PMGSY Package No. JH-IXV-II-SIM-02.',
-    mediaKey: 'pro14',
+    mediaKey: 'pro13',
   }),
   buildPortfolioEntry({
     id: 'chopa-pakhal-nala-pesrar-lohardaga',
@@ -270,7 +270,7 @@ export const PORTFOLIO_PROJECTS = [
     nameOfWork: 'Chopa Pakhal Nala in Chainpur to Kerar Block Pesrar Dist Lohardaga',
     overview:
       'Civil infrastructure work on Chopa Pakhal Nala between Chainpur and Kerar in Block Pesrar, District Lohardaga.',
-    mediaKey: 'pro15',
+    mediaKey: 'pro14',
   }),
   buildPortfolioEntry({
     id: 'dulurdubuwa-nala-pesrar-lohardaga',
@@ -280,7 +280,7 @@ export const PORTFOLIO_PROJECTS = [
     nameOfWork: 'Dulurdubuwa Nala in Kerar to Bulbul, Block Pesrar Dist Lohardaga',
     overview:
       'Civil infrastructure work on Dulurdubuwa Nala between Kerar and Bulbul in Block Pesrar, District Lohardaga.',
-    mediaKey: 'pro16',
+    mediaKey: 'pro15',
   }),
   buildPortfolioEntry({
     id: 'bulbul-nala-pesrar-lohardaga',
@@ -290,7 +290,7 @@ export const PORTFOLIO_PROJECTS = [
     nameOfWork: 'Bulbul Nala in Kerar to Bulbul, Block Pesrar Dist Lohardaga',
     overview:
       'Civil infrastructure work on Bulbul Nala between Kerar and Bulbul in Block Pesrar, District Lohardaga.',
-    mediaKey: 'pro17',
+    mediaKey: 'pro16',
   }),
   buildPortfolioEntry({
     id: 'pcc-road-bahera-kali-pindrahi-dmft',
@@ -303,7 +303,7 @@ export const PORTFOLIO_PROJECTS = [
       'Construction of P.C.C. Road from Bahera Kali Road to Pindrahi (H/O Binod Uraon) in Vill-Bargaon G.P Bargaon Block Tandwa (Length-900M) Under D.M.F.T.',
     overview:
       'Plain cement concrete (P.C.C.) road construction (900m) from Bahera Kali Road to Pindrahi in Village-Bargaon, G.P. Bargaon, Block Tandwa under D.M.F.T.',
-    mediaKey: 'pro18',
+    mediaKey: 'pro17',
   }),
 ]
 

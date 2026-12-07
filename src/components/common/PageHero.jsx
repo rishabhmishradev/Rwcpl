@@ -68,27 +68,42 @@ export default function PageHero({
           <p className={`section-label ${bgDark ? '!text-gold' : ''} mb-3`}>{label}</p>
         )}
 
-        {/* Title */}
+        {/* Unified Site Hero Headline */}
         <h1
-          className={`font-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight tracking-tight max-w-4xl ${
+          className={`font-display font-bold leading-[1.12] tracking-tight max-w-4xl ${
             bgDark ? 'text-white' : 'text-navy'
           }`}
+          style={{ fontSize: 'clamp(2.25rem, 4.6vw, 4rem)' }}
         >
-          {title}
+          <span className="block">Building Roads, Bridges</span>
+          <span className="block text-gold">&amp; Civil Infrastructure.</span>
         </h1>
 
         {/* Divider */}
         <div className="divider-gold mt-5" />
 
-        {/* Subtitle */}
-        {subtitle && (
-          <p
-            className={`mt-5 text-base lg:text-lg leading-relaxed max-w-2xl ${
-              bgDark ? 'text-white/75' : 'text-steel'
-            }`}
-          >
-            {subtitle}
-          </p>
+        {/* Page Context Title & Subtitle */}
+        {(title || subtitle) && (
+          <div className="mt-5 max-w-2xl space-y-1.5">
+            {title && (
+              <p
+                className={`font-display text-lg lg:text-xl font-semibold ${
+                  bgDark ? 'text-white/95' : 'text-navy'
+                }`}
+              >
+                {title}
+              </p>
+            )}
+            {subtitle && (
+              <p
+                className={`text-sm sm:text-base leading-relaxed ${
+                  bgDark ? 'text-white/75' : 'text-steel'
+                }`}
+              >
+                {subtitle}
+              </p>
+            )}
+          </div>
         )}
       </div>
     </section>

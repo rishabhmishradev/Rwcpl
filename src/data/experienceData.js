@@ -20,8 +20,8 @@ import introCivilEngineers from '../assets/images/stock/intro-civil-engineers.jp
  */
 
 export const EXPERIENCE_HERO_IMAGE = {
-  src: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1920&q=80&auto=format&fit=crop',
-  alt: 'Infrastructure engineering and construction site',
+  src: PROJECT_MEDIA_BY_FOLDER.pro14.cover,
+  alt: 'Completed R.C.C. bridge civil infrastructure project executed by RWCPL',
 }
 
 export const EXPERIENCE_JOURNEY_MILESTONES = [
@@ -48,8 +48,8 @@ export const EXPERIENCE_DOMAINS = [
     summary:
       'Engagement in civil construction activities spanning foundations, structural concrete works, masonry, and allied site development.',
     image: {
-      src: PROJECT_MEDIA_BY_FOLDER.pro13.cover,
-      alt: 'Civil construction RCC structural work',
+      src: PROJECT_MEDIA_BY_FOLDER.pro11.cover,
+      alt: 'Completed Modern Bus Stand civil construction work',
     },
   },
   {
@@ -59,8 +59,8 @@ export const EXPERIENCE_DOMAINS = [
     summary:
       'Experience encompassing reinforced concrete (R.C.C.) bridge and waterway crossing construction supporting regional connectivity.',
     image: {
-      src: PRO1_COVER,
-      alt: 'R.C.C. Bridge construction infrastructure',
+      src: PROJECT_MEDIA_BY_FOLDER.pro15.cover,
+      alt: 'Completed R.C.C. Bridge and road approach infrastructure',
     },
   },
   {

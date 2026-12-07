@@ -18,13 +18,13 @@ import introCivilEngineers from '../assets/images/stock/intro-civil-engineers.jp
  */
 
 export const INFRASTRUCTURE_HERO_IMAGE = {
-  src: PRO1_COVER,
-  alt: 'R.C.C. Bridge infrastructure engineering and construction site',
+  src: PROJECT_MEDIA_BY_FOLDER.pro15.cover,
+  alt: 'Completed R.C.C. Bridge and road infrastructure work by RWCPL',
 }
 
 export const INFRASTRUCTURE_OVERVIEW_IMAGE = {
-  src: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1100&q=80&auto=format&fit=crop',
-  alt: 'Structural construction and civil engineering works',
+  src: PROJECT_MEDIA_BY_FOLDER.pro11.cover,
+  alt: 'Completed Modern Bus Stand civil construction work by RWCPL',
 }
 
 export const INFRASTRUCTURE_INTRO = {
@@ -51,8 +51,8 @@ export const CAPABILITY_SECTIONS = [
       'Site development and allied civil works',
     ],
     image: {
-      src: PROJECT_MEDIA_BY_FOLDER.pro13.cover,
-      alt: 'Civil construction RCC structural work',
+      src: PROJECT_MEDIA_BY_FOLDER.pro12.cover,
+      alt: 'Completed civil construction RCC drain and slab work',
     },
   },
   {
@@ -85,8 +85,8 @@ export const CAPABILITY_SECTIONS = [
       'Approach embankments and protective works',
     ],
     image: {
-      src: PRO1_COVER,
-      alt: 'R.C.C. bridge infrastructure work',
+      src: PROJECT_MEDIA_BY_FOLDER.pro14.cover,
+      alt: 'Completed R.C.C. bridge infrastructure work',
     },
   },
   {
@@ -180,7 +180,7 @@ export const PROJECT_PREVIEW_CONTENT = {
   description:
     'Right Way Commerce Private Limited’s portfolio spans civil, bridge, road, and P.C.C. infrastructure works in Jharkhand. Verified project details and original site photographs will be published in our complete project portfolio.',
   image: {
-    src: 'https://images.unsplash.com/photo-1565008447742-97f6f38c985c?w=1100&q=80&auto=format&fit=crop',
-    alt: 'Construction site engineering environment',
+    src: PROJECT_MEDIA_BY_FOLDER.pro13.cover,
+    alt: 'Completed rural road infrastructure project by RWCPL',
   },
 }

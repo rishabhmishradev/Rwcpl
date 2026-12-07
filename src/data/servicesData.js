@@ -20,8 +20,8 @@ import introCivilEngineers from '../assets/images/stock/intro-civil-engineers.jp
  */
 
 export const SERVICES_HERO_IMAGE = {
-  src: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1920&q=80&auto=format&fit=crop',
-  alt: 'Infrastructure construction site and engineering works',
+  src: PRO6_COVER,
+  alt: 'Bituminous road construction and infrastructure engineering works by RWCPL',
 }
 
 export const SERVICES_LIST = [
@@ -44,8 +44,8 @@ export const SERVICES_LIST = [
       'Site preparation, drainage, and allied civil structures',
     ],
     image: {
-      src: PROJECT_MEDIA_BY_FOLDER.pro13.cover,
-      alt: 'Civil construction RCC structural building work',
+      src: PROJECT_MEDIA_BY_FOLDER.pro11.cover,
+      alt: 'Completed Modern Bus Stand civil construction building work',
     },
   },
   {
@@ -90,8 +90,8 @@ export const SERVICES_LIST = [
       'Cross-drainage and waterway crossing structures',
     ],
     image: {
-      src: PRO1_COVER,
-      alt: 'Reinforced concrete bridge construction over Chirubera River',
+      src: PROJECT_MEDIA_BY_FOLDER.pro14.cover,
+      alt: 'Completed reinforced concrete bridge construction over river',
     },
   },
   {
@@ -114,8 +114,8 @@ export const SERVICES_LIST = [
       'Joint finishing, curing, and edge protection works',
     ],
     image: {
-      src: PRO4_COVER,
-      alt: 'Concrete surface and P.C.C. road construction work',
+      src: PROJECT_MEDIA_BY_FOLDER.pro17.cover,
+      alt: 'Completed concrete surface and P.C.C. road construction work',
     },
   },
   {

@@ -1,3 +1,5 @@
+import introCivilEngineers from '../assets/images/stock/intro-civil-engineers.jpg'
+
 /**
  * departmentsData.js — Centralized data & image references for /departments
  *
@@ -21,8 +23,8 @@
  */
 
 export const DEPARTMENTS_HERO_IMAGE = {
-  src: 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1920&q=80&auto=format&fit=crop',
-  alt: 'Construction and infrastructure planning environment',
+  src: introCivilEngineers,
+  alt: 'Civil engineers and site management team coordinating project delivery',
 }
 
 export const DEPARTMENTS_INTRO = {

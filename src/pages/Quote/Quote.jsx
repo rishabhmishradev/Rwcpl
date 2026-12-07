@@ -5,6 +5,7 @@ import CTASection from '../../components/common/CTASection'
 import ScrollReveal from '../../components/common/ScrollReveal'
 import { ROUTES } from '../../routes/routeConfig'
 import { COMPANY } from '../../data/company'
+import { PROJECT_MEDIA_BY_FOLDER } from '../../data/projectAssets'
 import {
   EMAIL_INPUT_RE,
   focusFirstInvalidField,
@@ -12,8 +13,8 @@ import {
 } from '../../utils/enquiryClient'
 
 const QUOTE_HERO_IMAGE = {
-  src: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1920&q=80&auto=format&fit=crop',
-  alt: 'Construction and engineering project planning',
+  src: PROJECT_MEDIA_BY_FOLDER.pro13.cover,
+  alt: 'Completed rural road construction project by RWCPL',
 }
 
 const PROJECT_TYPES = [

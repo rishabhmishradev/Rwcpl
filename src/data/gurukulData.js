@@ -1,4 +1,5 @@
-import { PRO1_COVER } from './projectAssets.js'
+import { PRO1_COVER, PROJECT_MEDIA_BY_FOLDER } from './projectAssets.js'
+import introCivilEngineers from '../assets/images/stock/intro-civil-engineers.jpg'
 
 /**
  * gurukulData.js — Centralized English-only content for NIRMAAN GURUKUL.
@@ -8,16 +9,16 @@ import { PRO1_COVER } from './projectAssets.js'
 
 export const GURUKUL_IMAGES = {
   hero: {
-    src: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1920&q=80&auto=format&fit=crop',
-    alt: 'Civil infrastructure and construction engineering site',
+    src: PROJECT_MEDIA_BY_FOLDER.pro13.cover,
+    alt: 'Completed rural bituminous road infrastructure works',
   },
   homeFeature: {
-    src: 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1100&q=80&auto=format&fit=crop',
+    src: introCivilEngineers,
     alt: 'Civil engineers reviewing tender plans and infrastructure project drawings',
   },
   challenges: {
-    src: PRO1_COVER,
-    alt: 'Reinforced concrete bridge infrastructure project site',
+    src: PROJECT_MEDIA_BY_FOLDER.pro14.cover,
+    alt: 'Completed reinforced concrete bridge infrastructure project site',
   },
 }
 

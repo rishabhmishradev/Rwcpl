@@ -452,13 +452,18 @@ export default function NirmaanGurukul() {
             </p>
 
             <h1
-              className="ng-serif font-bold text-white leading-tight mb-6"
+              className="ng-serif font-bold text-white leading-[1.12] mb-5"
               style={{ fontSize: 'clamp(2.2rem, 4.4vw, 3.6rem)' }}
             >
-              {GURUKUL_HERO.headline}
+              <span className="block">Building Roads, Bridges</span>
+              <span className="block text-[#C49B50]">&amp; Civil Infrastructure.</span>
             </h1>
 
-            <div className="w-14 h-[3px] bg-[#C49B50] mb-6" />
+            <div className="w-14 h-[3px] bg-[#C49B50] mb-5" />
+
+            <p className="ng-serif font-semibold text-white/95 text-lg sm:text-xl mb-3 max-w-2xl">
+              {GURUKUL_HERO.headline}
+            </p>
 
             <p className="text-white/75 text-base lg:text-lg leading-relaxed max-w-2xl mb-10">
               {GURUKUL_HERO.description}

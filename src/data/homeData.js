@@ -1,5 +1,10 @@
 import introCivilEngineers from '../assets/images/stock/intro-civil-engineers.jpg'
-import { PRO1_COVER, PRO4_COVER, PRO6_COVER } from './projectAssets.js'
+import {
+  PRO1_COVER,
+  PRO4_COVER,
+  PRO6_COVER,
+  PROJECT_MEDIA_BY_FOLDER,
+} from './projectAssets.js'
 
 /**
  * homeData.js — Centralized homepage content and image references
@@ -11,11 +16,11 @@ import { PRO1_COVER, PRO4_COVER, PRO6_COVER } from './projectAssets.js'
 
 // ─── Image Registry ────────────────────────────────────────────────────────────
 export const IMAGES = {
-  // Hero — full-width background
+  // Hero — full-width background (completed bridge + blacktop road approach by RWCPL)
   hero: {
-    src: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1920&q=80&auto=format&fit=crop',
-    alt: 'Large-scale construction site with cranes and structural steel',
-    credit: 'Unsplash — Civil engineering construction site',
+    src: PROJECT_MEDIA_BY_FOLDER.pro15.cover,
+    alt: 'Completed bridge and bituminous road infrastructure project by RWCPL',
+    credit: 'Right Way Commerce Private Limited — Original Site Photography',
   },
 
   // Company Intro — editorial two-column image
@@ -28,23 +33,23 @@ export const IMAGES = {
   // Expertise service images
   expertise: {
     civilConstruction: {
-      src: 'https://images.unsplash.com/photo-1565008447742-97f6f38c985c?w=800&q=75&auto=format&fit=crop',
-      alt: 'Civil construction reinforced concrete and steel structural work',
+      src: PROJECT_MEDIA_BY_FOLDER.pro11.cover,
+      alt: 'Modern Bus Stand civil construction project by RWCPL',
     },
     roadConstruction: {
       src: PRO6_COVER,
       alt: 'Road construction and bituminous paving works',
     },
     bridgeConstruction: {
-      src: PRO1_COVER,
-      alt: 'R.C.C. bridge construction over Chirubera River',
+      src: PROJECT_MEDIA_BY_FOLDER.pro14.cover,
+      alt: 'Completed R.C.C. bridge construction over river',
     },
     pccWorks: {
-      src: PRO4_COVER,
-      alt: 'Plain cement concrete (P.C.C.) road surface works',
+      src: PROJECT_MEDIA_BY_FOLDER.pro17.cover,
+      alt: 'Completed plain cement concrete (P.C.C.) road surface works',
     },
     constructionManagement: {
-      src: 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=800&q=75&auto=format&fit=crop',
+      src: introCivilEngineers,
       alt: 'Site engineers reviewing construction plans',
     },
     architecturalPlanning: {
@@ -53,11 +58,11 @@ export const IMAGES = {
     },
   },
 
-  // Why Right Way — supporting imagery
+  // Why Right Way — supporting imagery (verified completed RCC drain & concrete works)
   whyUs: {
-    src: 'https://images.unsplash.com/photo-1565008447742-97f6f38c985c?w=1200&q=80&auto=format&fit=crop',
-    alt: 'Structural steel and reinforced concrete civil construction site',
-    credit: 'Unsplash — Structural civil construction',
+    src: PROJECT_MEDIA_BY_FOLDER.pro12.cover,
+    alt: 'Completed reinforced cement concrete (R.C.C.) drainage infrastructure work by RWCPL',
+    credit: 'Right Way Commerce Private Limited — Original Site Photography',
   },
 }
 
