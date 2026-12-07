@@ -37,20 +37,15 @@ export default function Footer() {
           {/* Brand Column */}
           <div className="lg:col-span-2">
             {/* Logo */}
-            <Link to={ROUTES.HOME} className="inline-flex items-center gap-3 mb-6 group">
+            <Link to={ROUTES.HOME} className="inline-flex items-center gap-2.5 sm:gap-3 mb-6 group max-w-full">
               <img
                 src={logoImg}
                 alt="Right Way Commerce Private Limited"
-                className="h-10 w-auto object-contain"
+                className="h-9 sm:h-10 w-auto object-contain shrink-0"
                 draggable={false}
               />
-              <div>
-                <div className="font-display font-bold text-white text-sm leading-tight tracking-wide group-hover:text-gold transition-colors">
-                  RIGHT WAY COMMERCE
-                </div>
-                <div className="text-white/40 text-[9px] uppercase tracking-[0.2em] font-medium">
-                  Private Limited
-                </div>
+              <div className="font-display font-bold text-white text-[11px] sm:text-xs xl:text-sm leading-tight tracking-wide group-hover:text-gold transition-colors whitespace-nowrap">
+                RIGHT WAY COMMERCE PRIVATE LIMITED
               </div>
             </Link>
 
