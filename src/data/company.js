@@ -29,7 +29,6 @@ export const COMPANY = {
   phones: [
     { number: '+91 7543835070', href: 'tel:+917543835070' },
     { number: '+91 7488122233', href: 'tel:+917488122233' },
-    { number: '+91 7677510865', href: 'tel:+917677510865' },
   ],
   address: {
     line1: 'Ground Floor, Swami Purnanand Colony, Kamre, Ratu',
